@@ -1,5 +1,6 @@
 # Сборка
 build/bin/
+build/appicon-preview.png
 *.exe
 
 # Зависимости и артефакты
