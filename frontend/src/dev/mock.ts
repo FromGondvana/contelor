@@ -263,7 +263,7 @@ function sourcesFor(root: string): Record<string, string> {
 }
 
 const app = {
-    Version: async (): Promise<string> => "1.1.0-mock",
+    Version: async (): Promise<string> => "0.1.0-mock",
 
     // 1-й вызов — открытие проекта; последующие — выбор каталога проектов
     ChooseFolder: ((): ((title: string) => Promise<string>) => {
