@@ -19,10 +19,11 @@ function baseName(name: string): string {
     return i >= 0 ? name.slice(i + 1) : name;
 }
 
-/** Цвет включённого пресета (или ""). */
+/** Цвет включённого пресета (или ""). Нет записи — дефолт: включён, цвет каталога. */
 export function presetColor(id: string): string {
     const p = state.settings?.presets?.[id];
-    return p?.enabled ? p.color || "" : "";
+    if (!p) return HIGHLIGHT_PRESETS.find((x) => x.id === id)?.color ?? "";
+    return p.enabled ? p.color || "" : "";
 }
 
 /** Имена файла пресета: правленые из настроек или дефолтные. */

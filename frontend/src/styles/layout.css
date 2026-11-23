@@ -424,19 +424,6 @@ body.resizing {
     opacity: 0.55;
 }
 
-/* ---------- не-md файл из «Проводника»: простой текст ---------- */
-
-#reader pre.plain-text {
-    font-family: var(--font-mono);
-    font-size: 13px;
-    line-height: 1.55;
-    white-space: pre-wrap;
-    word-break: break-word;
-    margin: 0;
-    padding: 20px 0 45vh;
-    color: var(--text);
-}
-
 /* ---------- узкое окно: кнопки без подписей ---------- */
 
 @media (max-width: 980px) {

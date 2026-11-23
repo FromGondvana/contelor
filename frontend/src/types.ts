@@ -116,28 +116,47 @@ export interface PresetState {
     patterns?: string[];
 }
 
-/** Встроенные пресеты подсветки (файлы, в имени которых они встречаются). */
+/**
+ * Встроенные пресеты подсветки — имена файлов методологии md-слоя
+ * (AGENTS.md, docs/, .agent/): протокол, конвейер мыслей, эталон,
+ * рабочая память, история. Сравнение точное, «.md» можно опускать.
+ */
 export const HIGHLIGHT_PRESETS: PresetDef[] = [
     { id: "agents", patterns: ["agents.md", "agent.md", "readme.md"], label: "AGENTS / README", color: "#e8b93c" },
-    { id: "todo", patterns: ["todo.md", "todos.md"], label: "TODO", color: "#e5484d" },
+    { id: "backlog", patterns: ["backlog.md", "inbox.md"], label: "BACKLOG / INBOX", color: "#e5484d" },
+    { id: "product", patterns: ["product.md", "architecture.md", "methodology.md"], label: "PRODUCT / ARCHITECTURE", color: "#a06df5" },
+    { id: "glossary", patterns: ["glossary.md"], label: "GLOSSARY", color: "#3fb96f" },
+    { id: "decisions", patterns: ["decisions.md"], label: "DECISIONS (ADR)", color: "#e872c4" },
     { id: "changelog", patterns: ["changelog.md", "history.md"], label: "CHANGELOG / HISTORY", color: "#4c9df8" },
-    { id: "notes", patterns: ["notes.md", "note.md", "ideas.md", "idea.md"], label: "NOTES / IDEAS", color: "#3fb96f" },
-    { id: "plan", patterns: ["plans.md", "plan.md", "roadmaps.md", "roadmap.md"], label: "PLAN / ROADMAP", color: "#a06df5" },
-    { id: "journal", patterns: ["daily.md", "dailies.md", "journal.md", "diary.md"], label: "DAILY / JOURNAL", color: "#e872c4" },
 ];
 
 /**
- * Стартовый набор слов-маркеров — по мотивам рабочих проектов
- * (IdeaScratchpad и др.): планы, сессии, промпты, черновики, тесты.
+ * Дефолтные слова-маркеры — слои и служебные имена методологии md-слоя
+ * плюс общепроектные (промпты, черновики, тесты). Папки .agent/, docs/,
+ * .agent/archive/ подсвечиваются целиком.
  */
 export const DEFAULT_MARKERS: MarkerRule[] = [
-    { word: "agent", color: "#e8b93c" },   // AGENTS.md, .agent/, AgentTest.local.md
+    { word: "agent", color: "#e8b93c" },   // AGENTS.md, .agent/
+    { word: "docs", color: "#4c9df8" },    // папка docs/ (общий слой)
+    { word: "archive", color: "#e872c4" }, // .agent/archive/
     { word: "prompt", color: "#3fb96f" },  // prompts.md
-    { word: "plan", color: "#a06df5" },    // plan.md, plan-session_*.md
-    { word: "session", color: "#4c9df8" }, // session.md, plan-session_*.md
-    { word: "notes", color: "#e872c4" },   // NOTES.md
     { word: "draft", color: "#e5484d" },   // черновики
     { word: "test", color: "#98a1ab" },    // тестовые файлы и папки
+];
+
+/**
+ * Дефолтные маркеры до переориентации подсветки на методологию
+ * (plan/session упразднены ADR-6). Для миграции: сохранённый ровно
+ * такой список в настройках заменяется на DEFAULT_MARKERS.
+ */
+export const LEGACY_DEFAULT_MARKERS: MarkerRule[] = [
+    { word: "agent", color: "#e8b93c" },
+    { word: "prompt", color: "#3fb96f" },
+    { word: "plan", color: "#a06df5" },
+    { word: "session", color: "#4c9df8" },
+    { word: "notes", color: "#e872c4" },
+    { word: "draft", color: "#e5484d" },
+    { word: "test", color: "#98a1ab" },
 ];
 
 /**

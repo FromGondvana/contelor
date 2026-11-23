@@ -249,3 +249,14 @@
     overflow: hidden;
     text-overflow: ellipsis;
 }
+
+/* ---------- подсветка имён: пресеты методологии и слова-маркеры ---------- */
+/* цвет ставится строкой дерева/доски как inline --hl-color (rowHighlight) */
+
+.tree-row.mark-hl .tree-name,
+.tree-row.std-hl .tree-name,
+.board-row.mark-hl .tree-name,
+.board-row.std-hl .tree-name {
+    color: var(--hl-color, var(--accent));
+    font-weight: 600;
+}

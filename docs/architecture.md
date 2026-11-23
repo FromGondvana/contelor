@@ -57,6 +57,8 @@ WebView2 UI (vanilla TS) ── Wails bridge ── Go (fs, маски, парс
   [ADR-3](../.agent/decisions.md).
 - UI по образцу VS Code (activity bar, табы, статусбар) — мотив:
   [ADR-4](../.agent/decisions.md).
+- Подсветка: дефолты дерева — имена методологии md-слоя; просмотр
+  код-файлов с подсветкой (read-only) — мотив: [ADR-9](../.agent/decisions.md).
 
 ## Неочевидные ограничения и готчи
 

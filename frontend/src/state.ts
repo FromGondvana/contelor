@@ -2,8 +2,11 @@ import { go } from "./api";
 import {
     DEFAULT_MARKERS,
     defaultSettings,
+    HIGHLIGHT_PRESETS,
+    LEGACY_DEFAULT_MARKERS,
     type FileNode,
     type FilterTemplate,
+    type MarkerRule,
     type Mask,
     type Settings,
     type SidebarTab,
@@ -166,6 +169,16 @@ export function saveSettings(): void {
     }, 400);
 }
 
+/** Совпадают ли списки маркеров слово в слово с цветами (порядок важен). */
+function sameMarkers(a: MarkerRule[] | undefined, b: MarkerRule[]): boolean {
+    if (!a || a.length !== b.length) return false;
+    return a.every(
+        (m, i) =>
+            m.word.trim().toLowerCase() === b[i].word.trim().toLowerCase() &&
+            m.color.toLowerCase() === b[i].color.toLowerCase(),
+    );
+}
+
 export async function loadSettings(): Promise<Settings> {
     try {
         const raw = await go().GetSettings();
@@ -191,6 +204,14 @@ export async function loadSettings(): Promise<Settings> {
                 s.board[root] = [...new Set([...(s.board[root] ?? []), ...files])];
             }
         }
+        // миграция: пресеты, появившиеся в новых версиях (методология),
+        // отсутствуют в старых настройках — досеваем дефолтные записи
+        // (вкл + цвет каталога); правленые записи не трогаются
+        for (const p of HIGHLIGHT_PRESETS) {
+            if (!s.presets[p.id]) {
+                s.presets[p.id] = { enabled: true, color: p.color };
+            }
+        }
         // миграция: однократный посев стартовых маркеров (пользовательские сохраняются)
         if (!s.markersSeeded) {
             const have = new Set(
@@ -201,6 +222,12 @@ export async function loadSettings(): Promise<Settings> {
             ).map((d) => ({ ...d }));
             if (add.length) s.markers = [...(s.markers ?? []), ...add];
             s.markersSeeded = true;
+        }
+        // миграция: дефолтные маркеры до переориентации подсветки на
+        // методологию (plan/session упразднены ADR-6) → новые дефолтные;
+        // правленые пользователем списки не трогаются
+        if (s.markersSeeded && sameMarkers(s.markers, LEGACY_DEFAULT_MARKERS)) {
+            s.markers = DEFAULT_MARKERS.map((m) => ({ ...m }));
         }
         // миграция: вкладка «files» стала «MD-проводником», «projects» — вью «Открыть проект»
         const tabMap: Record<string, SidebarTab> = { files: "md", projects: "open" };

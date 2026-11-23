@@ -1,6 +1,7 @@
 import { copyText, go, errMsg } from "../api";
 import { pushHistory, saveSettings, state } from "../state";
 import { renderMarkdown } from "../markdown/render";
+import { renderCodeFile } from "../markdown/codeview";
 import { dirname, fileName, isMarkdownPath, resolveRel } from "../markdown/links";
 import { buildToc } from "./toc";
 import { ensureExpanded, renderTree } from "./tree";
@@ -27,7 +28,7 @@ export interface OpenOpts {
 }
 
 /** Открывает файл: md — рендер markdown, остальное (из «Проводника») —
- *  простой текст без рендера и редактора. */
+ *  просмотр кода с подсветкой синтаксиса, без редактора. */
 export async function openFile(path: string, opts: OpenOpts = {}): Promise<void> {
     if (!state.root) return;
     // открыт редактор? закрываем (с подтверждением, если есть правки)
@@ -55,11 +56,8 @@ export async function openFile(path: string, opts: OpenOpts = {}): Promise<void>
             readerEl.innerHTML =
                 `<div class="reader-empty">${icons.file}<span>Двоичный файл — просмотр недоступен</span></div>`;
         } else {
-            const pre = document.createElement("pre");
-            pre.className = "plain-text";
-            pre.textContent = fc.content;
-            readerEl.innerHTML = "";
-            readerEl.append(pre);
+            readerEl.innerHTML = renderCodeFile(path, fc.content);
+            decorate(path);
         }
     }
     buildToc(readerEl);
