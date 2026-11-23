@@ -14,8 +14,6 @@ export function ExportHTML(arg1:string,arg2:string):Promise<string>;
 
 export function GetSettings():Promise<string>;
 
-export function ListProjects(arg1:string):Promise<Array<main.ProjectEntry>>;
-
 export function LoadTree(arg1:string,arg2:string):Promise<main.FileNode>;
 
 export function OpenExternal(arg1:string):Promise<void>;

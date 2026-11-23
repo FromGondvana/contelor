@@ -1,11 +1,9 @@
 import { saveSettings, state } from "../state";
 import { HIGHLIGHT_PRESETS, splitWords, type MarkerRule, type ThemeName } from "../types";
 import { applyTheme } from "./activitybar";
-import { chooseFolder } from "../project";
 import { icons } from "./icons";
 import { escAttr, escHtml } from "./util";
 import { renderTree } from "./tree";
-import { renderProjects, invalidateCatalog } from "./projects";
 import { toast } from "./toast";
 
 let root: HTMLDivElement | null = null;
@@ -61,18 +59,6 @@ export function openSettings(): void {
         `</div>` +
 
         `<div class="settings-section">` +
-        `<label class="dialog-label">Проекты</label>` +
-        `<div class="dialog-text">Каталог, внутри которого лежат папки проектов — они показываются во вкладке «Проекты» сайдбара.</div>` +
-        `<div class="settings-row">` +
-        `<input type="text" class="dialog-input" data-field="projects-dir" readonly ` +
-        `value="${escAttr(s.projectsDir ?? "")}" placeholder="папка, внутри которой лежат папки проектов" ` +
-        `title="${escAttr(s.projectsDir ?? "")}"/>` +
-        `<button type="button" class="btn-dialog" data-act="pick-catalog" title="Выбрать каталог">Обзор…</button>` +
-        `<button type="button" class="icon-btn" data-act="clear-catalog" title="Убрать каталог">${icons.close}</button>` +
-        `</div>` +
-        `</div>` +
-
-        `<div class="settings-section">` +
         `<label class="dialog-label">Подсветка дерева</label>` +
 
         `<div class="settings-sub">Готовые подсветки</div>` +
@@ -113,17 +99,6 @@ export function openSettings(): void {
             applyTheme(themeDraft); // живой предпросмотр
         });
     }
-    const dirInput = () =>
-        root!.querySelector<HTMLInputElement>('[data-field="projects-dir"]')!;
-    root.querySelector('[data-act="pick-catalog"]')?.addEventListener("click", () => {
-        void chooseFolder().then((dir) => {
-            if (dir) dirInput().value = dir; // применится по «Готово»
-        });
-    });
-    root.querySelector('[data-act="clear-catalog"]')?.addEventListener("click", () => {
-        dirInput().value = "";
-    });
-
     // выключенный пресет в списке приглушается сразу
     root.querySelectorAll<HTMLInputElement>('input[data-preset]').forEach((cb) => {
         cb.addEventListener("change", () => {
@@ -377,14 +352,7 @@ async function apply(): Promise<void> {
     }
     s.activeTemplate = active;
 
-    const newDir =
-        (root.querySelector('[data-field="projects-dir"]') as HTMLInputElement)?.value.trim() ?? "";
-    if (newDir !== s.projectsDir) {
-        s.projectsDir = newDir;
-        invalidateCatalog();
-    }
     saveSettings();
     closeSettings();
     renderTree();
-    renderProjects();
 }

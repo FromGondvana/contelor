@@ -9,7 +9,7 @@ import "./styles/vars.css";
 import "./styles/layout.css";
 import "./styles/ide.css";
 import "./styles/tree.css";
-import "./styles/projects.css";
+import "./styles/sidebar.css";
 import "./styles/viewer.css";
 import "./styles/editor.css";
 import "./styles/overlays.css";
@@ -17,7 +17,7 @@ import "./styles/toc.css";
 import "./styles/toast.css";
 
 import { errMsg, go, rt } from "./api";
-import { loadSettings, saveSettings, state, treeOptsJson } from "./state";
+import { loadSettings, saveSettings, state } from "./state";
 import { loadVersion } from "./version";
 import { toast } from "./ui/toast";
 import { icons } from "./ui/icons";
@@ -32,13 +32,8 @@ import { openFile } from "./ui/viewer";
 import { setProjectName, showNoFiles, showWelcome } from "./ui/welcome";
 import { closeAllOverlays, openPalette, openSearch } from "./ui/overlays";
 import { cycleSort, openFilterMenu } from "./ui/masks";
-import {
-    ensureProjectTrees,
-    invalidateProjectTree,
-    loadProjectTree,
-    renderProjects,
-    switchSidebarTab,
-} from "./ui/projects";
+import { switchSidebarTab } from "./ui/sidebar";
+import { renderOpenView } from "./ui/openview";
 import { exportCurrent, setExportIcon } from "./ui/export";
 import {
     applyEditorAction,
@@ -57,7 +52,8 @@ import { cycleTab, renderTabs, setTabOpener, setTabsEmptied } from "./ui/tabs";
 import { schedulePreview, syncSplitVisibility } from "./ui/preview";
 import { refreshWorkspaceView } from "./ui/workspace";
 import { setVersionLabel, setWordCount } from "./ui/statusbar";
-import { flattenFiles, openProject, pickAndOpenProject, refreshAll } from "./project";
+import { openProject, pickAndOpenProject, refreshAll, reloadTrees } from "./project";
+import { renderBoard } from "./ui/board";
 
 async function boot(): Promise<void> {
     // ?mock — dev-заглушка Wails-рантайма для проверки UI в обычном браузере
@@ -72,7 +68,7 @@ async function boot(): Promise<void> {
     document.documentElement.style.setProperty("--sidebar-w", `${s.sidebarWidth}px`);
     if (s.zoom !== 1) document.body.style.zoom = String(s.zoom);
     if (s.sidebarHidden) document.getElementById("app")!.classList.add("no-sidebar");
-    if (s.sidebarTab === "projects" || s.sidebarTab === "workspace") switchSidebarTab(s.sidebarTab);
+    if (s.sidebarTab !== "md") switchSidebarTab(s.sidebarTab);
     syncActivityToggles();
 
     setNavIcons();
@@ -88,7 +84,6 @@ async function boot(): Promise<void> {
     wireOpenRequests();
     buildEditorToolbar();
     setExportIcon();
-    void ensureProjectTrees();
     renderTree(); // подсказка «Папка не открыта» до выбора проекта
 
     setTabOpener((p) => void openFile(p));
@@ -279,24 +274,18 @@ async function refreshAfterChange(): Promise<void> {
     if (!state.root) return;
     const cur = state.current;
     try {
-        const tree = await go().LoadTree(state.root, treeOptsJson());
-        state.tree = tree;
-        flattenFiles(tree);
-        renderTree();
+        await reloadTrees(); // оба режима дерева — md и «Проводник»
     } catch {
         return;
     }
-    // дерево проектов: перечитываем кэш текущего корня, если он закреплён
-    if (state.settings?.pinnedProjects.includes(state.root)) {
-        invalidateProjectTree(state.root);
-        void loadProjectTree(state.root).then(() => renderProjects());
-    }
+    if (state.sidebarTab === "board") renderBoard();
+    if (state.sidebarTab === "open") renderOpenView();
     void refreshWorkspaceView();
     // файл открыт в редакторе — не перечитываем его под руками пользователя,
     // иначе правки будут затёрты (свой WriteFile игнорируется guard'ом выше)
     if (editorActive()) return;
     if (!cur) return;
-    if (state.fileSet.has(cur)) {
+    if (state.fileSetAll.has(cur)) {
         await openFile(cur, { push: false, keepScroll: true });
     } else {
         toast("Открытый файл был удалён или перемещён", "info");

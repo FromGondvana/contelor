@@ -54,22 +54,6 @@ export namespace main {
 		    return a;
 		}
 	}
-	export class ProjectEntry {
-	    path: string;
-	    name: string;
-	    hasMd: boolean;
-	
-	    static createFrom(source: any = {}) {
-	        return new ProjectEntry(source);
-	    }
-	
-	    constructor(source: any = {}) {
-	        if ('string' === typeof source) source = JSON.parse(source);
-	        this.path = source["path"];
-	        this.name = source["name"];
-	        this.hasMd = source["hasMd"];
-	    }
-	}
 	export class SearchHit {
 	    line: number;
 	    text: string;

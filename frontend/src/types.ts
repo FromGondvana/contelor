@@ -11,6 +11,9 @@ export interface FileNode {
 /** Режим сортировки дерева. */
 export type SortMode = "name" | "name-desc" | "modified";
 
+/** Активный вид сайдбара (activity bar). */
+export type SidebarTab = "explorer" | "md" | "board" | "open" | "workspace";
+
 /**
  * Именованная маска: glob-правила фильтрации дерева.
  * Правило без «/» сверяется с именем на любой глубине («drafts»),
@@ -75,13 +78,6 @@ export interface WorkspaceInfo {
     questions: string[];
     deferred: string[];
     archive: AgentWaveInfo[];
-}
-
-/** Папка из каталога проектов (биндинг ListProjects). */
-export interface ProjectEntry {
-    path: string;
-    name: string;
-    hasMd: boolean;
 }
 
 /** Правило подсветки: слово-маркер в имени файла или папки + цвет. */
@@ -176,14 +172,10 @@ export interface Settings {
     activeMask: Record<string, string>;
     /** проект → сортировка дерева без маски */
     sorts: Record<string, SortMode>;
-    /** проект → избранные файлы */
-    favorites: Record<string, string[]>;
+    /** проект → файлы на доске (закреплённые) */
+    board: Record<string, string[]>;
     /** проект → использовать дефолтный фильтр (корень + .agent + docs) */
     useDefaultFilter: Record<string, boolean>;
-    /** закреплённые папки проектов (абсолютные пути) */
-    pinnedProjects: string[];
-    /** закреплённый проект → развёрнутые папки его дерева */
-    projectsExpanded: Record<string, string[]>;
     /** слова-маркеры: подсветка файлов и папок, в имени которых они встречаются */
     markers: MarkerRule[];
     /** встроенные пресеты подсветки: id → вкл/выкл + цвет + правленые имена */
@@ -192,24 +184,18 @@ export interface Settings {
     templates: FilterTemplate[];
     /** проект → имя активного шаблона фильтра */
     activeTemplate: Record<string, string>;
+    /** проект → счётчик открытий (для секции «Частые» во вью «Открыть проект») */
+    projectOpens: Record<string, number>;
     /** стартовый набор маркеров уже добавлен (не сеять повторно) */
     markersSeeded?: boolean;
     /** активная вкладка сайдбара */
-    sidebarTab: "files" | "projects" | "workspace";
+    sidebarTab: SidebarTab;
     sidebarWidth: number;
     sidebarHidden: boolean;
     tocHidden: boolean;
     /** превью рядом с редактором (side-by-side) */
     splitPreview: boolean;
     zoom: number;
-    /** каталог с папками проектов для вкладки «Избранные» ("" — не задан) */
-    projectsDir: string;
-    /** секция закреплённых проектов свёрнута */
-    favPinnedHidden: boolean;
-    /** секция каталога проектов свёрнута */
-    favCatalogHidden: boolean;
-    /** секция недавних свёрнута */
-    favRecentHidden: boolean;
 }
 
 export function defaultSettings(): Settings {
@@ -224,25 +210,20 @@ export function defaultSettings(): Settings {
         masks: {},
         activeMask: {},
         sorts: {},
-        favorites: {},
+        board: {},
+        projectOpens: {},
         useDefaultFilter: {},
-        pinnedProjects: [],
-        projectsExpanded: {},
         markers: DEFAULT_MARKERS.map((m) => ({ ...m })),
         presets: Object.fromEntries(
             HIGHLIGHT_PRESETS.map((p) => [p.id, { enabled: true, color: p.color }]),
         ),
         templates: [],
         activeTemplate: {},
-        sidebarTab: "files",
+        sidebarTab: "md",
         sidebarWidth: 280,
         sidebarHidden: false,
         tocHidden: false,
         splitPreview: false,
         zoom: 1,
-        projectsDir: "",
-        favPinnedHidden: false,
-        favCatalogHidden: false,
-        favRecentHidden: false,
     };
 }

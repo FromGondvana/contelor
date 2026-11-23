@@ -1,7 +1,7 @@
 import { copyText, go, errMsg } from "../api";
 import { pushHistory, saveSettings, state } from "../state";
 import { renderMarkdown } from "../markdown/render";
-import { dirname, fileName, resolveRel } from "../markdown/links";
+import { dirname, fileName, isMarkdownPath, resolveRel } from "../markdown/links";
 import { buildToc } from "./toc";
 import { ensureExpanded, renderTree } from "./tree";
 import { addTab } from "./tabs";
@@ -26,7 +26,8 @@ export interface OpenOpts {
     keepScroll?: boolean;
 }
 
-/** Открывает md-файл: читает, рендерит, обновляет дерево/оглавление/историю. */
+/** Открывает файл: md — рендер markdown, остальное (из «Проводника») —
+ *  простой текст без рендера и редактора. */
 export async function openFile(path: string, opts: OpenOpts = {}): Promise<void> {
     if (!state.root) return;
     // открыт редактор? закрываем (с подтверждением, если есть правки)
@@ -41,10 +42,26 @@ export async function openFile(path: string, opts: OpenOpts = {}): Promise<void>
     }
     state.current = path;
     addTab(path);
-    setWordCount(fc.content);
-    syncTopbarActions();
-    readerEl.innerHTML = renderMarkdown(fc.content);
-    decorate(path);
+    if (isMarkdownPath(path)) {
+        setWordCount(fc.content);
+        syncTopbarActions();
+        readerEl.innerHTML = renderMarkdown(fc.content);
+        decorate(path);
+    } else {
+        const binary = fc.content.includes("\u0000");
+        setWordCount(binary ? "" : fc.content);
+        syncTopbarActions();
+        if (binary) {
+            readerEl.innerHTML =
+                `<div class="reader-empty">${icons.file}<span>Двоичный файл — просмотр недоступен</span></div>`;
+        } else {
+            const pre = document.createElement("pre");
+            pre.className = "plain-text";
+            pre.textContent = fc.content;
+            readerEl.innerHTML = "";
+            readerEl.append(pre);
+        }
+    }
     buildToc(readerEl);
     ensureExpanded(path);
     renderTree();

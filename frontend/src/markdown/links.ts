@@ -10,6 +10,11 @@ export function fileName(p: string): string {
     return i >= 0 ? p.slice(i + 1) : p;
 }
 
+/** md-файл по расширению (зеркало isMarkdown на Go-стороне). */
+export function isMarkdownPath(p: string): boolean {
+    return /\.(md|markdown)$/i.test(p);
+}
+
 /**
  * Разрешает ссылку относительно каталога текущего файла.
  * «/foo.md» трактуется от корня проекта.

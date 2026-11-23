@@ -28,8 +28,9 @@ var skipDirs = map[string]struct{}{
 	"backups": {}, ".ruff_cache": {},
 }
 
-// LoadTree строит дерево md-файлов проекта (относительные пути с «/»).
-// optsJSON — необязательная маска (TreeOptions в JSON): include/exclude/sort.
+// LoadTree строит дерево файлов проекта (относительные пути с «/»):
+// по умолчанию только md, опция all — все файлы (режим «Проводник»).
+// optsJSON — необязательные опции (TreeOptions в JSON): include/exclude/dirs/sort/all.
 func (a *App) LoadTree(root string, optsJSON string) (*FileNode, error) {
 	info, err := os.Stat(root)
 	if err != nil {
@@ -71,8 +72,17 @@ func buildTree(node *FileNode, dir string, opts *TreeOptions) {
 			if len(child.Children) > 0 {
 				node.Children = append(node.Children, child)
 			}
-		} else if isMarkdown(name) {
-			if opts != nil {
+		} else {
+			isMd := isMarkdown(name)
+			if opts != nil && opts.All {
+				// «Проводник»: все файлы; маски-каталоги и include —
+				// понятия md-слоя, к коду не применяются.
+				if matchAny(opts.Exclude, rel) {
+					continue
+				}
+			} else if !isMd {
+				continue
+			} else if opts != nil {
 				if matchAny(opts.Exclude, rel) {
 					continue
 				}

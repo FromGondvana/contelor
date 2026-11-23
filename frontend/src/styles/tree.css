@@ -83,19 +83,18 @@
     flex: 1;
 }
 
-/* ---------- избранное в дереве ---------- */
+/* ---------- закреплено на доске (индикатор в дереве) ---------- */
 
-.tree-row .tree-fav {
+.tree-row .tree-pin {
     margin-left: auto;
     display: inline-flex;
-    color: var(--bg-mark);
+    color: var(--accent);
+    flex: none;
 }
 
-.tree-row .tree-fav svg {
+.tree-row .tree-pin svg {
     width: 12px;
     height: 12px;
-    fill: #e8b93c;
-    stroke: #e8b93c;
 }
 
 /* ---------- контекстное меню ---------- */

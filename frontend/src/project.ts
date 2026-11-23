@@ -1,5 +1,11 @@
 import { go, errMsg } from "./api";
-import { rootName, saveSettings, state, treeOptsJson } from "./state";
+import {
+    explorerOptsJson,
+    rootName,
+    saveSettings,
+    state,
+    treeOptsJson,
+} from "./state";
 import { toast } from "./ui/toast";
 import { updateTreeHeader } from "./ui/masks";
 import { syncTopbarActions } from "./editor/editor";
@@ -30,11 +36,15 @@ export async function pickAndOpenProject(): Promise<void> {
     if (!ok) showWelcome();
 }
 
-/** Загружает дерево проекта, восстанавливает состояние, открывает файл. */
+/** Загружает деревья проекта, восстанавливает состояние, открывает файл. */
 export async function openProject(root: string, openRel?: string): Promise<boolean> {
     let tree: FileNode;
+    let treeAll: FileNode;
     try {
-        tree = await go().LoadTree(root, treeOptsJson());
+        [tree, treeAll] = await Promise.all([
+            go().LoadTree(root, treeOptsJson()),
+            go().LoadTree(root, explorerOptsJson()),
+        ]);
     } catch (e) {
         toast(`Папка недоступна: ${errMsg(e)}`);
         return false;
@@ -42,12 +52,14 @@ export async function openProject(root: string, openRel?: string): Promise<boole
     state.root = root;
     state.projectName = rootName(root);
     state.tree = tree;
+    state.treeAll = treeAll;
     flattenFiles(tree);
+    flattenAll(treeAll);
     state.expanded = new Set(["", ...(state.settings?.expanded?.[root] ?? [])]);
     state.current = null;
-    // восстановление сессии: открытые табы проекта
+    // восстановление сессии: открытые табы проекта (включая не-md)
     replaceTabs(
-        (state.settings?.lastTabs?.[root] ?? []).filter((f) => state.fileSet.has(f)),
+        (state.settings?.lastTabs?.[root] ?? []).filter((f) => state.fileSetAll.has(f)),
     );
     syncTopbarActions();
     state.history = [];
@@ -59,6 +71,8 @@ export async function openProject(root: string, openRel?: string): Promise<boole
     const s = state.settings!;
     s.lastProject = root;
     s.recentRoots = [root, ...(s.recentRoots ?? []).filter((r) => r !== root)].slice(0, 8);
+    // счётчик открытий — для секции «Частые» во вью «Открыть проект»
+    s.projectOpens[root] = (s.projectOpens[root] ?? 0) + 1;
     saveSettings();
     setProjectName(state.projectName);
     updateTreeHeader();
@@ -74,7 +88,7 @@ export async function openProject(root: string, openRel?: string): Promise<boole
     return true;
 }
 
-function flattenFiles(node: FileNode): void {
+function flatten(node: FileNode): { files: string[]; set: Set<string> } {
     const files: string[] = [];
     const set = new Set<string>();
     const walk = (n: FileNode): void => {
@@ -86,8 +100,19 @@ function flattenFiles(node: FileNode): void {
         }
     };
     walk(node);
+    return { files, set };
+}
+
+function flattenFiles(node: FileNode): void {
+    const { files, set } = flatten(node);
     state.files = files;
     state.fileSet = set;
+}
+
+function flattenAll(node: FileNode): void {
+    const { files, set } = flatten(node);
+    state.filesAll = files;
+    state.fileSetAll = set;
 }
 
 export { flattenFiles };
@@ -105,18 +130,29 @@ export function firstFile(): string | undefined {
     )[0];
 }
 
-/** Перечитывает дерево и открытый файл. */
+/** Перечитывает оба дерева (MD-проводник и Проводник) и рисует дерево заново. */
+export async function reloadTrees(): Promise<void> {
+    if (!state.root) return;
+    const [tree, treeAll] = await Promise.all([
+        go().LoadTree(state.root, treeOptsJson()),
+        go().LoadTree(state.root, explorerOptsJson()),
+    ]);
+    state.tree = tree;
+    state.treeAll = treeAll;
+    flattenFiles(tree);
+    flattenAll(treeAll);
+    renderTree();
+}
+
+/** Перечитывает деревья и открытый файл. */
 export async function refreshAll(): Promise<void> {
     if (!state.root) return;
     const cur = state.current;
-    if (cur && state.fileSet.has(cur)) {
+    if (cur && (state.fileSet.has(cur) || state.fileSetAll.has(cur))) {
         await openFile(cur, { push: false, keepScroll: true });
     }
     try {
-        const tree = await go().LoadTree(state.root, treeOptsJson());
-        state.tree = tree;
-        flattenFiles(tree);
-        renderTree();
+        await reloadTrees();
     } catch {
         // папка могла пропасть — не критично для F5
     }

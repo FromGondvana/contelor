@@ -26,10 +26,6 @@ export function GetSettings() {
   return window['go']['main']['App']['GetSettings']();
 }
 
-export function ListProjects(arg1) {
-  return window['go']['main']['App']['ListProjects'](arg1);
-}
-
 export function LoadTree(arg1, arg2) {
   return window['go']['main']['App']['LoadTree'](arg1, arg2);
 }

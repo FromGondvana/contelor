@@ -1,4 +1,4 @@
-import type { FileContent, FileNode, ProjectEntry, SearchAllResult } from "./types";
+import type { FileContent, FileNode, SearchAllResult } from "./types";
 
 /** Типизированный доступ к Go-привязкам Wails (window.go.main.App). */
 interface GoApp {
@@ -9,7 +9,6 @@ interface GoApp {
     Workspace(root: string): Promise<string>;
     SearchAll(root: string, query: string): Promise<SearchAllResult>;
     SearchFiles(root: string, query: string): Promise<string[]>;
-    ListProjects(dir: string): Promise<ProjectEntry[]>;
     GetSettings(): Promise<string>;
     SaveSettings(json: string): Promise<void>;
     StartWatch(root: string): Promise<void>;

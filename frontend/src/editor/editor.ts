@@ -17,6 +17,7 @@ import { tags } from "@lezer/highlight";
 import { go, errMsg } from "../api";
 import { state } from "../state";
 import { fileTitle } from "../version";
+import { isMarkdownPath } from "../markdown/links";
 import { toast } from "../ui/toast";
 import { icons } from "../ui/icons";
 
@@ -120,6 +121,11 @@ const mdHighlight = HighlightStyle.define([
 export async function enterEditor(): Promise<void> {
     if (!state.root || !state.current) {
         toast("Сначала откройте файл", "info");
+        return;
+    }
+    // не-md из «Проводника» — только просмотр (не-цель: код не редактируем)
+    if (!isMarkdownPath(state.current)) {
+        toast("Редактируются только .md файлы", "info");
         return;
     }
     if (view) return; // уже открыто
@@ -449,10 +455,11 @@ export function syncEditButton(): void {
         : `${icons.pencil}<span>Редактировать</span>`;
 }
 
-/** Активирует «Редактировать»/«Экспорт» только когда открыт файл. */
+/** Активирует «Редактировать»/«Экспорт» только когда открыт md-файл. */
 export function syncTopbarActions(): void {
     if (!btnEdit) return;
-    btnEdit.disabled = !state.current;
+    const md = !!state.current && isMarkdownPath(state.current);
+    btnEdit.disabled = !md;
     const btnExport = document.getElementById("btn-export") as HTMLButtonElement | null;
     if (btnExport) btnExport.disabled = !state.current;
 }

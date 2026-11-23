@@ -17,31 +17,33 @@ const SORT_LABELS: Record<SortMode, string> = {
 export async function cycleSort(): Promise<void> {
     if (!state.root) return;
     const order: SortMode[] = ["name", "name-desc", "modified"];
-    const m = activeMask();
-    if (m) {
-        // правим активную маску
-        const list = state.settings!.masks[state.root] ?? [];
-        const mask = list.find((x) => x.name === m.name);
-        if (mask) {
-            mask.sort = order[(order.indexOf(mask.sort || "name") + 1) % order.length] as SortMode;
-            saveSettings();
-            await refreshTree();
-            updateTreeHeader();
-        }
+    const s = state.settings!;
+    // в «Проводнике» и без маски — правим общую сортировку проекта
+    if (state.sidebarTab === "explorer" || !activeMask()) {
+        const cur = s.sorts[state.root] ?? "name";
+        s.sorts[state.root] = order[(order.indexOf(cur) + 1) % order.length] as SortMode;
+        saveSettings();
+        await refreshTree();
+        updateTreeHeader();
         return;
     }
-    const s = state.settings!;
-    const cur = s.sorts[state.root] ?? "name";
-    s.sorts[state.root] = order[(order.indexOf(cur) + 1) % order.length] as SortMode;
-    saveSettings();
-    await refreshTree();
-    updateTreeHeader();
+    // правим активную маску
+    const list = s.masks[state.root] ?? [];
+    const mask = list.find((x) => x.name === activeMask()!.name);
+    if (mask) {
+        mask.sort = order[(order.indexOf(mask.sort || "name") + 1) % order.length] as SortMode;
+        saveSettings();
+        await refreshTree();
+        updateTreeHeader();
+    }
 }
 
 /** Синхронизирует шапку дерева: сортировка + активный режим фильтра. */
 export function updateTreeHeader(): void {
     const btnSort = document.getElementById("btn-sort")!;
     const btnMask = document.getElementById("btn-masks")!;
+    // в «Проводнике» масок нет — воронка скрыта
+    btnMask.style.display = state.sidebarTab === "explorer" ? "none" : "";
     const m = activeMask();
     const tpl = activeTemplate();
     const sortLabel = SORT_LABELS[(currentSortSafe()) as SortMode];

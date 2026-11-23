@@ -1,68 +1,63 @@
 import { saveSettings, state } from "../state";
-import type { ThemeName } from "../types";
+import type { SidebarTab, ThemeName } from "../types";
 import { openSearch } from "./overlays";
 import { icons } from "./icons";
-import { switchSidebarTab } from "./projects";
+import { switchSidebarTab } from "./sidebar";
+import { renderOpenView } from "./openview";
 import { refreshWorkspaceView } from "./workspace";
 import { openSettings } from "./settings";
 import { toggleTocPanel } from "./toc";
+
+/** Кнопки activity bar, представляющие виды сайдбара. */
+const VIEW_BTNS: { id: string; tab: SidebarTab; icon: string }[] = [
+    { id: "ab-explorer", tab: "explorer", icon: "panelLeft" },
+    { id: "ab-md", tab: "md", icon: "file" },
+    { id: "ab-board", tab: "board", icon: "pin" },
+    { id: "ab-open", tab: "open", icon: "folderOpen" },
+    { id: "ab-workspace", tab: "workspace", icon: "layers" },
+];
 
 /** Проводит настройки activity bar и его кнопки (один раз при загрузке). */
 export function wireActivitybar(): void {
     const btn = (id: string): HTMLButtonElement =>
         document.getElementById(id) as HTMLButtonElement;
 
-    btn("ab-files").addEventListener("click", () => {
-        // как в VS Code: клик по активному виду прячет сайдбар
-        const hidden = document.getElementById("app")!.classList.contains("no-sidebar");
-        if (hidden || state.sidebarTab !== "files") {
-            if (hidden) toggleSidebar();
-            switchSidebarTab("files");
-        } else {
-            toggleSidebar();
-        }
-    });
-    btn("ab-projects").addEventListener("click", () => {
-        const hidden = document.getElementById("app")!.classList.contains("no-sidebar");
-        if (hidden || state.sidebarTab !== "projects") {
-            if (hidden) toggleSidebar();
-            switchSidebarTab("projects");
-        } else {
-            toggleSidebar();
-        }
-    });
+    for (const { id, tab, icon } of VIEW_BTNS) {
+        btn(id).addEventListener("click", () => {
+            // как в VS Code: клик по активному виду прячет сайдбар
+            const hidden = document.getElementById("app")!.classList.contains("no-sidebar");
+            if (hidden || state.sidebarTab !== tab) {
+                if (hidden) toggleSidebar();
+                switchSidebarTab(tab);
+                if (tab === "workspace") void refreshWorkspaceView();
+                if (tab === "open") renderOpenView();
+            } else {
+                toggleSidebar();
+            }
+            syncActivityToggles();
+        });
+        btn(id).innerHTML = icons[icon as keyof typeof icons];
+    }
     btn("ab-search").addEventListener("click", openSearch);
-    btn("ab-workspace").addEventListener("click", () => {
-        switchSidebarTab("workspace");
-        void refreshWorkspaceView();
-    });
     btn("ab-toc").addEventListener("click", toggleTocPanel);
     btn("ab-settings").addEventListener("click", openSettings);
     btn("ab-theme").addEventListener("click", toggleTheme);
 
-    btn("ab-files").innerHTML = icons.panelLeft;
-    btn("ab-projects").innerHTML = icons.pin;
     btn("ab-search").innerHTML = icons.search;
-    btn("ab-workspace").innerHTML = icons.layers;
     btn("ab-toc").innerHTML = icons.list;
     btn("ab-settings").innerHTML = icons.gear;
     syncThemeIcon();
 }
 
-/** Активные виды activity bar: files/projects + видимость сайдбара. */
+/** Активные виды activity bar: вкладка сайдбара + его видимость. */
 export function syncActivityToggles(): void {
     const hidden = document.getElementById("app")!.classList.contains("no-sidebar");
-    const files = document.getElementById("ab-files");
-    const projects = document.getElementById("ab-projects");
-    if (files) {
-        const on = !hidden && state.sidebarTab === "files";
-        files.classList.toggle("active", on);
-        files.setAttribute("aria-pressed", String(on));
-    }
-    if (projects) {
-        const on = !hidden && state.sidebarTab === "projects";
-        projects.classList.toggle("active", on);
-        projects.setAttribute("aria-pressed", String(on));
+    for (const { id, tab } of VIEW_BTNS) {
+        const btn = document.getElementById(id);
+        if (!btn) continue;
+        const on = !hidden && state.sidebarTab === tab;
+        btn.classList.toggle("active", on);
+        btn.setAttribute("aria-pressed", String(on));
     }
 }
 

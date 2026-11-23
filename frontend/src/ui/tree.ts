@@ -1,8 +1,14 @@
 import { go, errMsg } from "../api";
-import { state, saveSettings, isFavorite, toggleFavorite, emitTreeRendered } from "../state";
+import {
+    state,
+    saveSettings,
+    isBoardPinned,
+    toggleBoardPin,
+    emitTreeRendered,
+} from "../state";
 import type { FileNode } from "../types";
 import { openFile } from "./viewer";
-import { renderProjects } from "./projects";
+import { renderBoard } from "./board";
 import { icons } from "./icons";
 import { cssEscape, escAttr, escHtml } from "./util";
 import { askConfirm, askName } from "./ask";
@@ -12,18 +18,28 @@ import { rowHighlight } from "./highlight";
 
 const treeEl = document.getElementById("tree")!;
 
+/** Дерево активного режима: «Проводник» — все файлы, иначе — md с масками. */
+function currentTree(): FileNode | null {
+    return state.sidebarTab === "explorer" ? state.treeAll : state.tree;
+}
+
 /** Рисует дерево файлов заново. */
 export function renderTree(): void {
-    if (!state.tree) {
+    const explorer = state.sidebarTab === "explorer";
+    const tree = currentTree();
+    const files = explorer ? state.filesAll : state.files;
+    if (!tree) {
         treeEl.innerHTML = `<div class="tree-empty">${icons.folder}<span>Папка не открыта</span></div>`;
         return;
     }
-    if (!state.files.length) {
-        treeEl.innerHTML = `<div class="tree-empty">${icons.file}<span>В этой папке нет .md файлов</span></div>`;
+    if (!files.length) {
+        treeEl.innerHTML = `<div class="tree-empty">${icons.file}<span>${
+            explorer ? "В этой папке нет файлов" : "В этой папке нет .md файлов"
+        }</span></div>`;
         return;
     }
     const rows: string[] = [];
-    emitNode(state.tree, 0, rows);
+    emitNode(tree, 0, rows);
     treeEl.innerHTML = rows.join("");
     highlightActive();
     emitTreeRendered();
@@ -42,11 +58,11 @@ function emitNode(n: FileNode, depth: number, rows: string[]): void {
             for (const c of n.children ?? []) emitNode(c, depth + 1, rows);
         }
     } else {
-        const fav = isFavorite(n.path);
+        const pin = isBoardPinned(n.path);
         rows.push(
-            `<div class="tree-row file${fav ? " fav" : ""}${hl.cls ? " " + hl.cls : ""}" data-path="${escHtml(n.path)}" style="--d:${depth}${hl.color ? `;--hl-color:${escAttr(hl.color)}` : ""}">` +
+            `<div class="tree-row file${pin ? " pinned" : ""}${hl.cls ? " " + hl.cls : ""}" data-path="${escHtml(n.path)}" style="--d:${depth}${hl.color ? `;--hl-color:${escAttr(hl.color)}` : ""}">` +
                 `${icons.file}<span class="tree-name">${escHtml(n.name)}</span>` +
-                (fav ? `<span class="tree-fav">${icons.star}</span>` : "") +
+                (pin ? `<span class="tree-pin">${icons.pin}</span>` : "") +
                 `</div>`,
         );
     }
@@ -83,7 +99,7 @@ function showMenu(x: number, y: number, path: string, isDir: boolean): void {
     closeMenu();
     menuEl = document.createElement("div");
     menuEl.className = "ctx-menu";
-    const fav = !isDir && isFavorite(path);
+    const pin = !isDir && isBoardPinned(path);
     const items: { id: string; icon: string; label: string; danger?: boolean; sep?: boolean }[] = [];
     if (isDir) {
         items.push(
@@ -96,9 +112,9 @@ function showMenu(x: number, y: number, path: string, isDir: boolean): void {
         items.push(
             { id: "open", icon: icons.file, label: "Открыть" },
             {
-                id: "fav",
-                icon: icons.star,
-                label: fav ? "Убрать из избранного" : "В избранное",
+                id: "board",
+                icon: icons.pin,
+                label: pin ? "Убрать с доски" : "Закрепить на доске",
             },
         );
     }
@@ -148,10 +164,10 @@ async function handleMenu(id: string, path: string, isDir: boolean): Promise<voi
             case "open":
                 await openFile(path);
                 break;
-            case "fav":
-                toggleFavorite(path);
+            case "board":
+                toggleBoardPin(path);
                 renderTree();
-                renderProjects(); // синхронизировать список файлов во вкладке «Избранные»
+                renderBoard(); // синхронизировать вью доски, если она открыта
                 break;
             case "newfile":
                 await newEntry(root, path, true);
@@ -224,7 +240,8 @@ async function newEntry(root: string, path: string, isFile: boolean): Promise<vo
 }
 
 function isDirPath(path: string): boolean {
-    return !!state.tree && findNode(state.tree, path)?.isDir === true;
+    const tree = currentTree();
+    return !!tree && findNode(tree, path)?.isDir === true;
 }
 
 function findNode(node: FileNode, path: string): FileNode | null {

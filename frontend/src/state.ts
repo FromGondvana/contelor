@@ -6,6 +6,7 @@ import {
     type FilterTemplate,
     type Mask,
     type Settings,
+    type SidebarTab,
     type SortMode,
 } from "./types";
 
@@ -24,6 +25,10 @@ export const state = {
     tree: null as FileNode | null,
     files: [] as string[],
     fileSet: new Set<string>(),
+    /** дерево «Проводника» — все файлы проекта (не только md) */
+    treeAll: null as FileNode | null,
+    filesAll: [] as string[],
+    fileSetAll: new Set<string>(),
     current: null as string | null,
     /** открытые табы (пути); активный — state.current */
     openTabs: [] as string[],
@@ -31,9 +36,7 @@ export const state = {
     history: [] as HistoryEntry[],
     historyIdx: -1,
     /** активная вкладка сайдбара */
-    sidebarTab: "files" as "files" | "projects" | "workspace",
-    /** кэш md-деревьев закреплённых проектов (путь → дерево) */
-    projectTrees: new Map<string, FileNode>(),
+    sidebarTab: "md" as SidebarTab,
 };
 
 /* ================= маски, шаблоны и сортировка ================= */
@@ -56,12 +59,22 @@ export function activeTemplate(): FilterTemplate | null {
     return (s.templates ?? []).find((t) => t.name === name) ?? null;
 }
 
-/** Сортировка без маски (по умолчанию — по имени). */
+/** Сортировка: в «Проводнике» — из sorts; иначе маска, затем sorts. */
 export function currentSort(): SortMode {
+    if (state.sidebarTab === "explorer") {
+        const s = state.settings;
+        return (s && state.root ? s.sorts[state.root] : undefined) ?? "name";
+    }
     const m = activeMask();
     if (m) return m.sort || "name";
     const s = state.settings;
     return (s && state.root ? s.sorts[state.root] : undefined) ?? "name";
+}
+
+/** JSON-опции для LoadTree в режиме «Проводник»: все файлы + сортировка. */
+export function explorerOptsJson(): string {
+    const sort = currentSort();
+    return sort === "name" ? `{"all":true}` : JSON.stringify({ all: true, sort });
 }
 
 /** JSON-опции для LoadTree: шаблон, активная маска, дефолтный фильтр либо сортировка. */
@@ -89,25 +102,25 @@ export function treeOptsJson(): string {
     return sort === "name" ? "" : JSON.stringify({ sort });
 }
 
-/* ================= избранное ================= */
+/* ================= доска (закреплённые файлы проекта) ================= */
 
-export function favorites(root = state.root ?? ""): string[] {
+export function boardFiles(root = state.root ?? ""): string[] {
     const s = state.settings;
-    return (s && root ? s.favorites[root] : undefined) ?? [];
+    return (s && root ? s.board[root] : undefined) ?? [];
 }
 
-export function isFavorite(path: string, root = state.root ?? ""): boolean {
-    return favorites(root).includes(path);
+export function isBoardPinned(path: string, root = state.root ?? ""): boolean {
+    return boardFiles(root).includes(path);
 }
 
-export function toggleFavorite(path: string, root = state.root ?? ""): void {
+export function toggleBoardPin(path: string, root = state.root ?? ""): void {
     const s = state.settings;
     if (!s || !root) return;
-    const list = s.favorites[root] ?? [];
+    const list = s.board[root] ?? [];
     const idx = list.indexOf(path);
     if (idx >= 0) list.splice(idx, 1);
     else list.unshift(path);
-    s.favorites[root] = list.slice(0, 50);
+    s.board[root] = list.slice(0, 100);
     saveSettings();
 }
 
@@ -162,7 +175,22 @@ export async function loadSettings(): Promise<Settings> {
             parsed.presets = { agents: parsed.agentsHighlight };
         }
         delete parsed.agentsHighlight;
+        // миграция: «Избранные» → «Доска» (избранные хранились по-проектно);
+        // вью «Избранные» удалено, закрепления проектов заменены «Частыми»
+        const legacyFav = parsed.favorites as Record<string, string[]> | undefined;
+        delete parsed.favorites;
+        delete parsed.pinnedProjects;
+        delete parsed.projectsExpanded;
+        delete parsed.projectsDir;
+        delete parsed.favPinnedHidden;
+        delete parsed.favCatalogHidden;
+        delete parsed.favRecentHidden;
         const s = { ...defaultSettings(), ...(parsed as Partial<Settings>) };
+        if (legacyFav) {
+            for (const [root, files] of Object.entries(legacyFav)) {
+                s.board[root] = [...new Set([...(s.board[root] ?? []), ...files])];
+            }
+        }
         // миграция: однократный посев стартовых маркеров (пользовательские сохраняются)
         if (!s.markersSeeded) {
             const have = new Set(
@@ -174,9 +202,10 @@ export async function loadSettings(): Promise<Settings> {
             if (add.length) s.markers = [...(s.markers ?? []), ...add];
             s.markersSeeded = true;
         }
-        // миграция: панель «Состояние» заменена «Рабочим пространством»
-        const tabs: Settings["sidebarTab"][] = ["files", "projects", "workspace"];
-        if (!tabs.includes(s.sidebarTab)) s.sidebarTab = "files";
+        // миграция: вкладка «files» стала «MD-проводником», «projects» — вью «Открыть проект»
+        const tabMap: Record<string, SidebarTab> = { files: "md", projects: "open" };
+        const tabs: SidebarTab[] = ["explorer", "md", "board", "open", "workspace"];
+        if (!tabs.includes(s.sidebarTab)) s.sidebarTab = tabMap[s.sidebarTab as string] ?? "md";
         return s;
     } catch {
         return defaultSettings();

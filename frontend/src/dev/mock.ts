@@ -3,7 +3,7 @@
  * Активируется только запросом с ?mock (см. main.ts) — в обычной сборке не загружается.
  * Позволяет гонять UI в обычном браузере (vite dev) на встроенных фикстурных проектах.
  */
-import type { FileContent, FileNode, ProjectEntry, SearchAllResult } from "../types";
+import type { FileContent, FileNode, SearchAllResult } from "../types";
 
 const FIXTURE_ROOT = "C:\\demo-project";
 const CATALOG_DIR = "C:\\my-projects";
@@ -53,6 +53,7 @@ const allProjects: Record<string, Record<string, string>> = {
 - [docs/guide.md](docs/guide.md) — полный тур по возможностям
 - [docs/deep/nested.md](docs/deep/nested.md) — вложенный файл
 - [AGENTS.md](AGENTS.md) — правила для агентов
+- \`main.go\`, \`package.json\` — код, видимый только в «Проводнике»
 
 ## Быстрый старт
 
@@ -71,7 +72,7 @@ Contelor — IDE-подобная панель контекста для аге�
 
 ## Чтение
 
-- **Дерево файлов** — слева, вкладки «Структура» и «Избранные»
+- **Дерево файлов** — слева, режимы «Проводник» и «MD-проводник», плюс «Доска» с закреплёнными файлами
 - **Оглавление** — справа, строится по заголовкам h1–h4
 - **История** — Alt+← / Alt+→, как в браузере
 
@@ -161,6 +162,22 @@ applyTheme(settings.theme);
         ".agent/archive/w1.md": `## Волна 1 — Демо
 
 - [x] **Каркас интерфейса** — окно открывается.
+`,
+        "main.go": `package main
+
+import "fmt"
+
+func main() {
+    fmt.Println("demo-project: код виден в «Проводнике», редактируется только md")
+}
+`,
+        "package.json": `{
+  "name": "demo-project",
+  "private": true,
+  "scripts": {
+    "build": "vite build"
+  }
+}
 `,
     },
     "C:\\my-projects\\blog": {
@@ -320,11 +337,23 @@ const app = {
         };
     })(),
 
-    LoadTree: async (root: string, _optsJson: string): Promise<FileNode> => {
+    LoadTree: async (root: string, optsJson: string): Promise<FileNode> => {
         const src = sourcesFor(root);
         if (!Object.keys(src).length) throw new Error(`папка недоступна: ${root}`);
+        // {"all":true} — режим «Проводник»: все файлы, не только md
+        let opts: { all?: boolean } = {};
+        try {
+            opts = JSON.parse(optsJson || "{}") as { all?: boolean };
+        } catch {
+            // без опций — только md
+        }
+        const entries = opts.all
+            ? src
+            : Object.fromEntries(
+                  Object.entries(src).filter(([p]) => /\.(md|markdown)$/i.test(p)),
+              );
         const i = Math.max(root.lastIndexOf("\\"), root.lastIndexOf("/"));
-        return treeFromPaths(i >= 0 ? root.slice(i + 1) : root, src);
+        return treeFromPaths(i >= 0 ? root.slice(i + 1) : root, entries);
     },
 
     ReadFile: async (root: string, rel: string): Promise<FileContent> => {
@@ -336,21 +365,6 @@ const app = {
 
     ReadFileBase64: async (_root: string, rel: string): Promise<string> => {
         throw new Error(`изображение недоступно в моке: ${rel}`);
-    },
-
-    ListProjects: async (dir: string): Promise<ProjectEntry[]> => {
-        if (dir !== CATALOG_DIR) return [];
-        return Object.keys(allProjects)
-            .filter((p) => p.startsWith(CATALOG_DIR + "\\"))
-            .map((p) => {
-                const name = p.slice(CATALOG_DIR.length + 1);
-                return {
-                    path: p,
-                    name,
-                    hasMd: Object.keys(allProjects[p]!).some((f) => /\.md$/i.test(f)),
-                };
-            })
-            .sort((a, b) => a.name.localeCompare(b.name, "ru"));
     },
 
     SearchFiles: async (root: string, query: string): Promise<string[]> => {

@@ -63,10 +63,14 @@ export function hideWelcome(): void {
     welcomeEl.classList.add("hidden");
 }
 
-/** Заглушка «в папке нет .md файлов». */
+/** Заглушка «в папке нет файлов» (текст зависит от режима сайдбара). */
 export function showNoFiles(): void {
+    const msg =
+        state.sidebarTab === "explorer"
+            ? "В этой папке нет файлов"
+            : "В этой папке нет .md файлов";
     document.getElementById("reader")!.innerHTML =
-        `<div class="reader-empty">${icons.file}<span>В этой папке нет .md файлов</span></div>`;
+        `<div class="reader-empty">${icons.file}<span>${msg}</span></div>`;
     document.getElementById("toc-panel")?.classList.add("hidden");
     renderTabs();
     setWordCount("");

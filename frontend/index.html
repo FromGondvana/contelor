@@ -10,9 +10,11 @@
     <div id="workbench">
         <nav id="activitybar">
             <div class="ab-group">
-                <button id="ab-files" class="ab-btn" title="Проводник (Ctrl+B)" aria-pressed="true"></button>
-                <button id="ab-projects" class="ab-btn" title="Избранные проекты"></button>
+                <button id="ab-explorer" class="ab-btn" title="Проводник (Ctrl+B)" aria-pressed="true"></button>
+                <button id="ab-md" class="ab-btn" title="MD-проводник (Ctrl+B)"></button>
+                <button id="ab-board" class="ab-btn" title="Доска — закреплённые файлы проекта"></button>
                 <button id="ab-search" class="ab-btn" title="Поиск по проекту (Ctrl+Shift+F)"></button>
+                <button id="ab-open" class="ab-btn" title="Открыть проект"></button>
                 <button id="ab-workspace" class="ab-btn" title="Рабочее пространство (.agent/)"></button>
             </div>
             <div class="ab-group">
@@ -21,7 +23,7 @@
                 <button id="ab-settings" class="ab-btn" title="Настройки"></button>
             </div>
         </nav>
-        <aside id="sidebar" data-tab="files">
+        <aside id="sidebar" data-tab="md">
             <div id="view-files" class="side-view">
                 <div id="tree-toolbar">
                     <button id="btn-sort" class="tt-sort" title="Сортировка"></button>
@@ -31,8 +33,11 @@
                 </div>
                 <div id="tree"></div>
             </div>
-            <div id="view-projects" class="side-view hidden">
-                <div id="projects-panel"></div>
+            <div id="view-board" class="side-view hidden">
+                <div id="board-panel"></div>
+            </div>
+            <div id="view-open" class="side-view hidden">
+                <div id="open-panel"></div>
             </div>
             <div id="view-workspace" class="side-view hidden">
                 <div id="workspace-panel"></div>

@@ -19,6 +19,10 @@ type TreeOptions struct {
 	Dirs []string `json:"dirs"`
 	// Sort: "name" (по умолчанию), "name-desc", "modified".
 	Sort string `json:"sort"`
+	// All — режим «Проводник»: показывать все файлы проекта, не только
+	// md. Dirs и Include при этом не применяются; Exclude и skipDirs
+	// действуют.
+	All bool `json:"all"`
 }
 
 // parseTreeOptions разбирает JSON-строку опций; "" и ошибка → без фильтра.
@@ -30,7 +34,7 @@ func parseTreeOptions(raw string) *TreeOptions {
 	if err := json.Unmarshal([]byte(raw), &opts); err != nil {
 		return nil
 	}
-	if len(opts.Include) == 0 && len(opts.Exclude) == 0 && len(opts.Dirs) == 0 && opts.Sort == "" {
+	if len(opts.Include) == 0 && len(opts.Exclude) == 0 && len(opts.Dirs) == 0 && opts.Sort == "" && !opts.All {
 		return nil
 	}
 	return &opts

@@ -1,5 +1,5 @@
 import { go, errMsg } from "../api";
-import { state, favorites } from "../state";
+import { boardFiles, state } from "../state";
 import type { SearchAllResult } from "../types";
 import { fileName } from "../markdown/links";
 import { highlightQuery, jumpToLine, openFile, readerEl } from "./viewer";
@@ -86,23 +86,23 @@ function updatePalette(q: string): void {
         let files: string[];
         if (!q.trim()) {
             const recents = state.settings?.recents[state.root] ?? [];
-            const favs = favorites().filter((f) => !recents.includes(f));
-            // state.files уже отфильтрован активной маской
-            const all = state.files;
-            files = [...recents, ...favs, ...all.filter((f) => !recents.includes(f) && !favs.includes(f))].slice(0, 50);
-            palFavs = new Set(favs);
+            const pins = boardFiles().filter((f) => !recents.includes(f));
+            // state.files уже отфильтрован активной маской (в «Проводнике» — все файлы)
+            const all = state.sidebarTab === "explorer" ? state.filesAll : state.files;
+            files = [...recents, ...pins, ...all.filter((f) => !recents.includes(f) && !pins.includes(f))].slice(0, 50);
+            palPins = new Set(pins);
             palRecents = new Set(recents);
         } else {
             files = (await go().SearchFiles(state.root, q).catch(() => [] as string[]))
                 .filter((f) => state.fileSet.has(f)); // маска действует и на поиск по имени
-            palFavs = new Set();
+            palPins = new Set();
             palRecents = new Set();
         }
         renderPalList(files, q.trim());
     }, 120);
 }
 
-let palFavs = new Set<string>();
+let palPins = new Set<string>();
 let palRecents = new Set<string>();
 
 function renderPalList(files: string[], q: string): void {
@@ -110,8 +110,8 @@ function renderPalList(files: string[], q: string): void {
         const el = document.createElement("div");
         el.className = "pal-item";
         const mark =
-            palFavs.has(f) && !q
-                ? `<span class="pal-fav">${icons.star}</span>`
+            palPins.has(f) && !q
+                ? `<span class="pal-fav">${icons.pin}</span>`
                 : palRecents.has(f) && !q
                   ? `<span class="pal-badge">недавно</span>`
                   : "";
