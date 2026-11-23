@@ -1,0 +1,492 @@
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    height: 100%;
+}
+
+body {
+    margin: 0;
+    font-family: var(--font-ui);
+    font-size: 14px;
+    color: var(--text);
+    background: var(--bg);
+    overflow: hidden;
+}
+
+::selection {
+    background: var(--selection);
+}
+
+/* ---------- единая система кнопок ---------- */
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+}
+
+button {
+    transition:
+        background-color var(--tr-fast) ease,
+        color var(--tr-fast) ease,
+        border-color var(--tr-fast) ease,
+        opacity var(--tr-fast) ease;
+}
+
+:where(button, a, input, select, textarea, .tree-row, .toc-item, .ctx-item, .pal-item, .dir-check, .welcome-recent-item, .side-tab, .mask-item, .srch-hit):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+#app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+}
+
+/* ---------- топбар ---------- */
+
+#topbar {
+    height: var(--topbar-h);
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 10px;
+    background: var(--bg-bar);
+    border-bottom: 1px solid var(--border);
+}
+
+.icon-btn {
+    width: 30px;
+    height: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: transparent;
+    color: var(--text-dim);
+    border-radius: 7px;
+    cursor: pointer;
+    flex: none;
+    padding: 0;
+}
+
+.icon-btn:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+}
+
+.icon-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+    background: transparent;
+    color: var(--text-dim);
+}
+
+.icon-btn.on {
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+.icon-btn.on:hover {
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+.icon-btn svg {
+    width: 17px;
+    height: 17px;
+}
+
+/* вертикальный разделитель логических групп в топбаре */
+
+.tb-sep {
+    width: 1px;
+    height: 18px;
+    background: var(--border);
+    flex: none;
+    margin: 0 4px;
+}
+
+#btn-open-folder {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 30px;
+    padding: 0 10px;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    border-radius: 7px;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 600;
+    font-size: 13.5px;
+    max-width: 260px;
+    flex: none;
+}
+
+#btn-open-folder:hover {
+    background: var(--bg-hover);
+}
+
+#btn-open-folder svg {
+    width: 16px;
+    height: 16px;
+    color: var(--accent);
+    flex: none;
+}
+
+#project-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 12.5px;
+    color: var(--text-faint);
+    white-space: nowrap;
+    padding-left: 6px;
+}
+
+.bc-file {
+    color: var(--text);
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.bc-sep {
+    color: var(--border-strong);
+}
+
+.tb-spacer {
+    flex: 1;
+}
+
+.tb-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    background: var(--bg-elev);
+    color: var(--text-dim);
+    border-radius: 7px;
+    cursor: pointer;
+    font: inherit;
+    font-size: 12.5px;
+    flex: none;
+}
+
+.tb-action:hover {
+    color: var(--text);
+    background: var(--bg-hover);
+}
+
+.tb-action svg {
+    width: 14px;
+    height: 14px;
+}
+
+/* ---------- основная область ---------- */
+
+#main {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+}
+
+#sidebar {
+    width: var(--sidebar-w);
+    min-width: var(--sidebar-w);
+    background: var(--bg-side);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    transition: margin-left 0.18s ease, visibility 0.18s;
+}
+
+#app.no-sidebar #sidebar {
+    margin-left: calc(-1 * var(--sidebar-w) - 1px);
+    visibility: hidden;
+    border-right-width: 0;
+}
+
+#app.no-sidebar #divider {
+    display: none;
+}
+
+#divider {
+    width: 5px;
+    margin: 0 -2px;
+    cursor: col-resize;
+    z-index: 5;
+    flex: none;
+    border-radius: 3px;
+}
+
+#divider:hover {
+    background: var(--accent-soft);
+}
+
+body.resizing {
+    cursor: col-resize;
+    user-select: none;
+}
+
+#content {
+    flex: 1;
+    overflow-y: auto;
+    position: relative;
+    min-width: 0;
+    background: var(--bg);
+}
+
+#reader {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 36px 48px 140px;
+    user-select: text;
+}
+
+#welcome {
+    min-height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* ---------- оглавление ---------- */
+
+#toc-panel {
+    width: 240px;
+    min-width: 240px;
+    border-left: 1px solid var(--border);
+    background: var(--bg-side);
+    padding: 18px 12px 28px;
+    overflow-y: auto;
+}
+
+#toc-title {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-faint);
+    margin-bottom: 10px;
+    padding-left: 10px;
+}
+
+/* ---------- приветствие ---------- */
+
+.welcome-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 6px;
+    padding: 40px;
+}
+
+.welcome-logo {
+    width: 88px;
+    height: auto;
+    color: var(--accent);
+    opacity: 0.9;
+    margin-bottom: 14px;
+}
+
+.welcome-card h1 {
+    font-size: 26px;
+    margin: 0;
+}
+
+.welcome-version {
+    color: var(--text-faint);
+    font-size: 12px;
+    font-weight: 500;
+    margin: -10px 0 0;
+}
+
+.welcome-sub {
+    color: var(--text-dim);
+    margin: 0 0 18px;
+    font-size: 14px;
+}
+
+.btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    background: var(--accent);
+    color: #ffffff;
+    border: none;
+    border-radius: 10px;
+    padding: 11px 22px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-primary:hover {
+    filter: brightness(1.08);
+}
+
+.btn-primary svg {
+    width: 16px;
+    height: 16px;
+}
+
+.welcome-hint {
+    color: var(--text-faint);
+    font-size: 12px;
+    margin-top: 12px;
+}
+
+.welcome-recent {
+    margin-top: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: min(380px, 80vw);
+}
+
+.welcome-recent-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-faint);
+    margin-bottom: 6px;
+}
+
+.welcome-recent-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--text-dim);
+    text-align: left;
+}
+
+.welcome-recent-item:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+}
+
+.welcome-recent-item svg {
+    width: 15px;
+    height: 15px;
+    color: var(--text-faint);
+    flex: none;
+}
+
+.recent-path {
+    margin-left: auto;
+    font-size: 10.5px;
+    color: var(--text-faint);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 140px;
+    direction: rtl;
+}
+
+.reader-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 60vh;
+    color: var(--text-faint);
+    font-size: 13.5px;
+}
+
+.reader-empty svg {
+    width: 34px;
+    height: 34px;
+    opacity: 0.55;
+}
+
+/* ---------- узкое окно: кнопки без подписей ---------- */
+
+@media (max-width: 980px) {
+    .tb-action span {
+        display: none;
+    }
+
+    .tb-action {
+        padding: 0 9px;
+    }
+
+    #btn-open-folder {
+        max-width: 170px;
+    }
+}
+
+.boot-error {
+    padding: 40px;
+    color: var(--text-dim);
+    font-size: 14px;
+}
+
+/* ---------- скроллбары ---------- */
+
+::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border-radius: 6px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--text-faint);
+    background-clip: content-box;
+    border: 2px solid transparent;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-corner {
+    background: transparent;
+}

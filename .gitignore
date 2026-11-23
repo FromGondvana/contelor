@@ -1,12 +1,18 @@
-# Frontend dependencies
-node_modules/
-
-# Build output
+# Сборка
 build/bin/
 *.exe
 
-# Local agent code maps (machine-local per AI Dev Spec)
+# Зависимости и артефакты
+node_modules/
+frontend/dist/
+frontend/package.json.md5
+
+# Локальные файлы сессий/среды
+.zcode/
+.DS_Store
+
+# Локальные карты кода агента (per AI Dev Spec)
 .agent/code/
 
-# Secrets
+# Секреты
 .env

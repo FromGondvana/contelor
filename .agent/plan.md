@@ -8,11 +8,11 @@
 
 ## Волна 1 — Форк и фундамент
 
-- [ ] **Доки MVP** — заполнить product.md, architecture.md, AGENTS.md
-  (проект, стек, проверки), ADR-1…4.
+- [x] **Доки MVP** — заполнить product.md, architecture.md, AGENTS.md
+  (проект, стек, проверки), ADR-1…4. (9d5b88c)
   Готово, когда: секции заполнены, ссылки резолвятся, плейсхолдеров нет.
-- [ ] **git init** — свежий репозиторий, `.gitignore` (node_modules/,
-  build/, .agent/code/, .env).
+- [x] **git init** — свежий репозиторий, `.gitignore` (node_modules/,
+  build/, .agent/code/, .env). (9d5b88c)
   Готово, когда: git log содержит первый коммит с доками.
 - [ ] **Форк кодовой базы** — скопировать исходники ReaderMD (без `.git`,
   build/, node_modules/, .zcode/).
