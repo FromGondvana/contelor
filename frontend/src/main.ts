@@ -7,6 +7,7 @@ import "@fontsource/jetbrains-mono/500.css";
 
 import "./styles/vars.css";
 import "./styles/layout.css";
+import "./styles/ide.css";
 import "./styles/tree.css";
 import "./styles/projects.css";
 import "./styles/viewer.css";
@@ -20,12 +21,17 @@ import { loadSettings, saveSettings, state, treeOptsJson } from "./state";
 import { loadVersion } from "./version";
 import { toast } from "./ui/toast";
 import { icons } from "./ui/icons";
+import {
+    applyTheme,
+    syncActivityToggles,
+    toggleSidebar,
+    wireActivitybar,
+} from "./ui/activitybar";
 import { renderTree, newFileAtRoot } from "./ui/tree";
 import { openFile } from "./ui/viewer";
 import { setProjectName, showNoFiles, showWelcome } from "./ui/welcome";
 import { closeAllOverlays, openPalette, openSearch } from "./ui/overlays";
 import { cycleSort, openFilterMenu } from "./ui/masks";
-import { openSettings } from "./ui/settings";
 import {
     ensureProjectTrees,
     invalidateProjectTree,
@@ -38,6 +44,7 @@ import {
     applyEditorAction,
     editorActive,
     saveEditor,
+    setDocListener,
     setExitHook,
     syncEditButton,
     toggleEditor,
@@ -46,6 +53,9 @@ import { goBack, goForward } from "./ui/history";
 import { setNavIcons, wireResizer } from "./ui/layout";
 import { toggleTocPanel } from "./ui/toc";
 import { buildEditorToolbar } from "./editor/editor";
+import { cycleTab, renderTabs, setTabOpener, setTabsEmptied } from "./ui/tabs";
+import { schedulePreview, syncSplitVisibility } from "./ui/preview";
+import { setVersionLabel, setWordCount } from "./ui/statusbar";
 import { flattenFiles, openProject, pickAndOpenProject, refreshAll } from "./project";
 
 async function boot(): Promise<void> {
@@ -62,11 +72,14 @@ async function boot(): Promise<void> {
     if (s.zoom !== 1) document.body.style.zoom = String(s.zoom);
     if (s.sidebarHidden) document.getElementById("app")!.classList.add("no-sidebar");
     if (s.sidebarTab === "projects") switchSidebarTab("projects");
+    syncActivityToggles();
 
     setNavIcons();
-    wireTopbar();
-    syncTopbarToggles();
-    void loadVersion();
+    wireActivitybar();
+    wireTreeToolbar();
+    wireTabbar();
+    syncTabbarToggles();
+    void loadVersion().then(() => setVersionLabel(state.version));
     wireResizer();
     wireKeyboard();
     wireWatch();
@@ -76,8 +89,21 @@ async function boot(): Promise<void> {
     setExportIcon();
     void ensureProjectTrees();
     renderTree(); // подсказка «Папка не открыта» до выбора проекта
+
+    setTabOpener((p) => void openFile(p));
+    setTabsEmptied(() => {
+        setProjectName(state.projectName);
+        showNoFiles();
+        setWordCount("");
+    });
+    setDocListener((text) => {
+        renderTabs();
+        setWordCount(text);
+        if (state.settings?.splitPreview) schedulePreview(state.current ?? "", text);
+    });
     setExitHook((topLine) => {
         // выход из редактора → перерисовать ридер текущего файла на той же позиции
+        renderTabs();
         if (state.current) void openFile(state.current, { push: false, scrollLine: topLine });
     });
 
@@ -109,77 +135,64 @@ async function boot(): Promise<void> {
     }
 }
 
-/* ================= топбар ================= */
+/* ================= таббар и кнопки над редактором ================= */
 
-let btnTheme: HTMLButtonElement | null = null;
-
-function wireTopbar(): void {
+/** Тулбар над деревом (сортировка, новый файл, фильтр). */
+function wireTreeToolbar(): void {
     const btn = (id: string): HTMLButtonElement =>
         document.getElementById(id) as HTMLButtonElement;
-    btnTheme = btn("btn-theme");
+    btn("btn-newfile").addEventListener("click", () => void newFileAtRoot());
+    btn("btn-sort").addEventListener("click", () => void cycleSort());
+    btn("btn-masks").addEventListener("click", openFilterMenu);
+    btn("btn-sort").innerHTML = `${icons.sort}<span>Имя</span>`;
+    btn("btn-masks").innerHTML = `${icons.funnel}<span>Все файлы</span>`;
+}
+
+function wireTabbar(): void {
+    const btn = (id: string): HTMLButtonElement =>
+        document.getElementById(id) as HTMLButtonElement;
 
     btn("btn-back").addEventListener("click", goBack);
     btn("btn-fwd").addEventListener("click", goForward);
     btn("btn-open-folder").addEventListener("click", () => void pickAndOpenProject());
     btn("btn-palette").addEventListener("click", openPalette);
-    btn("btn-search").addEventListener("click", openSearch);
-    btn("btn-tree").addEventListener("click", toggleSidebar);
-    btn("btn-toc").addEventListener("click", toggleTocPanel);
-    btn("btn-edit").addEventListener("click", () => void toggleEditor());
+    btn("btn-split").addEventListener("click", toggleSplitPreview);
+    btn("btn-edit").addEventListener("click", () => void toggleEdit());
     btn("btn-export").addEventListener("click", () => void exportCurrent());
-    btn("btn-newfile").addEventListener("click", () => void newFileAtRoot());
-    btn("btn-sort").addEventListener("click", () => void cycleSort());
-    btn("btn-masks").addEventListener("click", openFilterMenu);
-    btn("btn-settings").addEventListener("click", openSettings);
-    btn("tab-files").addEventListener("click", () => switchSidebarTab("files"));
-    btn("tab-projects").addEventListener("click", () => switchSidebarTab("projects"));
-    btnTheme.addEventListener("click", () => {
-        const s = state.settings!;
-        s.theme = s.theme === "dark" ? "light" : "dark";
-        applyTheme(s.theme);
-        saveSettings();
-    });
+    btn("btn-toc").addEventListener("click", toggleTocPanel);
 
     btn("btn-palette").innerHTML = icons.file;
-    btn("btn-search").innerHTML = icons.search;
-    btn("btn-tree").innerHTML = icons.panelLeft;
-    btn("btn-toc").innerHTML = icons.list;
-    btn("btn-settings").innerHTML = icons.gear;
-    btn("btn-sort").innerHTML = `${icons.sort}<span>Имя</span>`;
-    btn("btn-masks").innerHTML = `${icons.funnel}<span>Все файлы</span>`;
+    btn("btn-split").innerHTML = icons.columns;
     const projectIcon = document.getElementById("project-icon");
     if (projectIcon) projectIcon.innerHTML = icons.folder;
     syncEditButton();
-    syncThemeIcon();
-    syncTopbarToggles();
 }
 
-/** Активное состояние переключателя сайдбара (.on + aria-pressed). */
-export function syncTopbarToggles(): void {
-    const btnTree = document.getElementById("btn-tree");
-    if (btnTree) {
-        const on = !document.getElementById("app")!.classList.contains("no-sidebar");
-        btnTree.classList.toggle("on", on);
-        btnTree.setAttribute("aria-pressed", String(on));
-    }
+/** Активное состояние кнопки split-превью (.on + aria-pressed). */
+function syncTabbarToggles(): void {
+    const btnSplit = document.getElementById("btn-split");
+    if (!btnSplit) return;
+    const on = state.settings?.splitPreview ?? false;
+    btnSplit.classList.toggle("on", on);
+    btnSplit.setAttribute("aria-pressed", String(on));
 }
 
-function syncThemeIcon(): void {
-    if (!btnTheme) return;
-    btnTheme.innerHTML = (state.settings?.theme ?? "dark") === "dark" ? icons.sun : icons.moon;
+/** Ридер↔редактор с пост-синхронизацией табов и превью. */
+async function toggleEdit(): Promise<void> {
+    await toggleEditor();
+    renderTabs();
+    syncSplitVisibility();
 }
 
-function applyTheme(theme: "dark" | "light"): void {
-    document.documentElement.dataset.theme = theme;
-    syncThemeIcon();
-}
-
-function toggleSidebar(): void {
-    const s = state.settings!;
-    s.sidebarHidden = !s.sidebarHidden;
-    document.getElementById("app")!.classList.toggle("no-sidebar", s.sidebarHidden);
-    syncTopbarToggles();
+/** Переключает side-by-side превью (Ctrl+Alt+V). */
+function toggleSplitPreview(): void {
+    const s = state.settings;
+    if (!s) return;
+    s.splitPreview = !s.splitPreview;
     saveSettings();
+    syncTabbarToggles();
+    if (s.splitPreview && !editorActive()) void toggleEdit();
+    else syncSplitVisibility();
 }
 
 /* ================= клавиатура ================= */
@@ -187,7 +200,13 @@ function toggleSidebar(): void {
 function wireKeyboard(): void {
     document.addEventListener("keydown", (e) => {
         const mod = e.ctrlKey || e.metaKey;
-        if (mod && !e.shiftKey && e.code === "KeyP") {
+        if (e.ctrlKey && e.key === "Tab") {
+            e.preventDefault();
+            cycleTab(e.shiftKey ? -1 : 1);
+        } else if (mod && e.altKey && e.code === "KeyV") {
+            e.preventDefault();
+            toggleSplitPreview();
+        } else if (mod && !e.shiftKey && e.code === "KeyP") {
             e.preventDefault();
             openPalette();
         } else if (mod && e.shiftKey && e.code === "KeyF") {
@@ -195,7 +214,7 @@ function wireKeyboard(): void {
             openSearch();
         } else if (mod && e.code === "KeyE") {
             e.preventDefault();
-            void toggleEditor();
+            void toggleEdit();
         } else if (mod && e.code === "KeyS") {
             e.preventDefault();
             if (editorActive()) void saveEditor();

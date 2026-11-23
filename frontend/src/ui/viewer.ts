@@ -4,6 +4,8 @@ import { renderMarkdown } from "../markdown/render";
 import { dirname, fileName, resolveRel } from "../markdown/links";
 import { buildToc } from "./toc";
 import { ensureExpanded, renderTree } from "./tree";
+import { addTab } from "./tabs";
+import { setWordCount } from "./statusbar";
 import { toast } from "./toast";
 import { icons } from "./icons";
 import { renderBreadcrumb, updateNavButtons } from "./layout";
@@ -38,6 +40,8 @@ export async function openFile(path: string, opts: OpenOpts = {}): Promise<void>
         return;
     }
     state.current = path;
+    addTab(path);
+    setWordCount(fc.content);
     syncTopbarActions();
     readerEl.innerHTML = renderMarkdown(fc.content);
     decorate(path);
@@ -110,7 +114,12 @@ function flash(el: HTMLElement): void {
 
 /** Копки «Копировать» в коде, локальные картинки → data-URI. */
 function decorate(path: string): void {
-    readerEl.querySelectorAll("pre").forEach((pre) => {
+    decorateInto(readerEl, path);
+}
+
+/** То же для произвольного контейнера (превью рядом с редактором). */
+export function decorateInto(container: HTMLElement, path: string): void {
+    container.querySelectorAll("pre").forEach((pre) => {
         if (pre.closest(".code-block")) return;
         const code = pre.querySelector("code");
         const lang = code?.className.match(/language-([\w#+-]+)/)?.[1] ?? "";
@@ -132,7 +141,7 @@ function decorate(path: string): void {
     });
 
     if (!state.root) return;
-    readerEl.querySelectorAll("img").forEach((img) => {
+    container.querySelectorAll("img").forEach((img) => {
         const src = img.getAttribute("src") ?? "";
         if (!src || /^(https?:|data:)/i.test(src)) return;
         const rel = resolveRel(dirname(path), src);

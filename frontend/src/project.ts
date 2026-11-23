@@ -4,6 +4,7 @@ import { toast } from "./ui/toast";
 import { updateTreeHeader } from "./ui/masks";
 import { syncTopbarActions } from "./editor/editor";
 import { renderTree } from "./ui/tree";
+import { replaceTabs } from "./ui/tabs";
 import { openFile } from "./ui/viewer";
 import { hideWelcome, setProjectName, showNoFiles, showWelcome } from "./ui/welcome";
 import type { FileNode } from "./types";
@@ -43,6 +44,10 @@ export async function openProject(root: string, openRel?: string): Promise<boole
     flattenFiles(tree);
     state.expanded = new Set(["", ...(state.settings?.expanded?.[root] ?? [])]);
     state.current = null;
+    // восстановление сессии: открытые табы проекта
+    replaceTabs(
+        (state.settings?.lastTabs?.[root] ?? []).filter((f) => state.fileSet.has(f)),
+    );
     syncTopbarActions();
     state.history = [];
     state.historyIdx = -1;

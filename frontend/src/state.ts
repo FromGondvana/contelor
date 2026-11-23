@@ -25,6 +25,8 @@ export const state = {
     files: [] as string[],
     fileSet: new Set<string>(),
     current: null as string | null,
+    /** открытые табы (пути); активный — state.current */
+    openTabs: [] as string[],
     expanded: new Set<string>(),
     history: [] as HistoryEntry[],
     historyIdx: -1,

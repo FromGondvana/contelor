@@ -31,6 +31,22 @@ let editPath: string | null = null;
 let dirty = false;
 let baseContent = "";
 
+/** Слушатель изменений документа/грязности: табы, превью, счётчик слов.
+ *  Вызывается с текстом и флагом при правках, сохранении, входе. */
+let docListener: ((text: string, dirty: boolean) => void) | null = null;
+export function setDocListener(fn: (text: string, dirty: boolean) => void): void {
+    docListener = fn;
+}
+
+/** Путь файла, открытого в редакторе (или null). */
+export function editorPath(): string | null {
+    return editPath;
+}
+
+function notifyDoc(): void {
+    if (docListener && view && editPath) docListener(view.state.doc.toString(), dirty);
+}
+
 /** Вызывается после выхода из редактора с верхней видимой строкой,
  *  чтобы перерисовать ридер на той же позиции. */
 let exitHook: ((topLine: number) => void) | null = null;
@@ -146,8 +162,7 @@ export async function enterEditor(): Promise<void> {
                 EditorView.updateListener.of((u) => {
                     if (!u.docChanged) return;
                     setDirty(u.state.doc.toString() !== baseContent);
-                }),
-            ],
+                }),            ],
         }),
         parent: editorHost,
     });
@@ -255,6 +270,7 @@ export async function saveEditor(): Promise<boolean> {
 function setDirty(v: boolean): void {
     dirty = v;
     syncEditButton();
+    notifyDoc();
     // маркер в заголовке окна
     if (state.current) {
         const name = editPath?.split("/").pop() ?? "";

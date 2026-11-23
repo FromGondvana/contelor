@@ -59,19 +59,6 @@ button {
     height: 100vh;
 }
 
-/* ---------- топбар ---------- */
-
-#topbar {
-    height: var(--topbar-h);
-    flex: none;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    padding: 0 10px;
-    background: var(--bg-bar);
-    border-bottom: 1px solid var(--border);
-}
-
 .icon-btn {
     width: 30px;
     height: 30px;
@@ -114,7 +101,7 @@ button {
     height: 17px;
 }
 
-/* вертикальный разделитель логических групп в топбаре */
+/* вертикальный разделитель логических групп */
 
 .tb-sep {
     width: 1px;
@@ -182,10 +169,6 @@ button {
     color: var(--border-strong);
 }
 
-.tb-spacer {
-    flex: 1;
-}
-
 .tb-action {
     display: inline-flex;
     align-items: center;
@@ -212,9 +195,9 @@ button {
     height: 14px;
 }
 
-/* ---------- основная область ---------- */
+/* ---------- рабочая область ---------- */
 
-#main {
+#workbench {
     flex: 1;
     display: flex;
     min-height: 0;

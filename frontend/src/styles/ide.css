@@ -1,0 +1,228 @@
+/* ---------- activity bar (как в VS Code) ---------- */
+
+#activitybar {
+    width: 46px;
+    flex: none;
+    background: var(--bg-bar);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 6px 0;
+}
+
+.ab-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+}
+
+.ab-btn {
+    width: 36px;
+    height: 36px;
+    border: none;
+    background: transparent;
+    color: var(--text-faint);
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    position: relative;
+    flex: none;
+}
+
+.ab-btn:hover {
+    color: var(--text);
+    background: var(--bg-hover);
+}
+
+/* активный вид сайдбара — засечка слева, как в VS Code */
+.ab-btn.active {
+    color: var(--accent);
+}
+
+.ab-btn.active::before {
+    content: "";
+    position: absolute;
+    left: -5px;
+    top: 8px;
+    bottom: 8px;
+    width: 2px;
+    background: var(--accent);
+    border-radius: 2px;
+}
+
+.ab-btn svg {
+    width: 19px;
+    height: 19px;
+}
+
+/* ---------- табы открытых файлов ---------- */
+
+#tabbar {
+    height: 38px;
+    flex: none;
+    display: flex;
+    align-items: stretch;
+    background: var(--bg-bar);
+    border-bottom: 1px solid var(--border);
+}
+
+#tabs {
+    display: flex;
+    align-items: stretch;
+    overflow-x: auto;
+    min-width: 0;
+    flex: 1;
+    scrollbar-width: none;
+}
+
+#tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 38px;
+    padding: 0 8px 0 14px;
+    max-width: 220px;
+    border-right: 1px solid var(--border);
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 13px;
+    white-space: nowrap;
+    background: var(--bg-bar);
+    position: relative;
+    flex: none;
+    user-select: none;
+}
+
+.tab:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+}
+
+.tab.active {
+    background: var(--bg);
+    color: var(--text);
+    box-shadow: inset 0 2px 0 var(--accent);
+}
+
+.tab-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tab.dirty .tab-label::before {
+    content: "●";
+    font-size: 9px;
+    margin-right: 6px;
+    color: var(--accent);
+}
+
+.tab-close {
+    border: none;
+    background: transparent;
+    color: var(--text-faint);
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    flex: none;
+}
+
+.tab-close:hover {
+    background: var(--bg-active);
+    color: var(--text);
+}
+
+.tab-close svg {
+    width: 13px;
+    height: 13px;
+}
+
+.tabbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0 8px;
+    flex: none;
+}
+
+.tabbar-actions .icon-btn.on {
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+/* ---------- зона редактора: контент + превью рядом ---------- */
+
+#content-wrap {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+}
+
+#preview-pane {
+    flex: 1;
+    min-width: 0;
+    overflow-y: auto;
+    border-left: 1px solid var(--border);
+    background: var(--bg);
+}
+
+#preview {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 36px 48px 140px;
+    user-select: text;
+}
+
+/* ---------- статусбар ---------- */
+
+#statusbar {
+    height: 24px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 10px;
+    background: var(--bg-bar);
+    border-top: 1px solid var(--border);
+    font-size: 11.5px;
+    color: var(--text-faint);
+}
+
+.st-spacer {
+    flex: 1;
+}
+
+#statusbar #btn-open-folder {
+    height: 20px;
+    max-width: 220px;
+    font-size: 11.5px;
+    padding: 0 6px;
+    font-weight: 600;
+}
+
+#statusbar #breadcrumb {
+    padding-left: 0;
+    font-size: 11.5px;
+}
+
+#st-version {
+    color: var(--text-faint);
+    flex: none;
+}
+
+#st-words {
+    flex: none;
+}

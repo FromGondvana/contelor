@@ -1,6 +1,8 @@
 import { openProject, pickAndOpenProject } from "../project";
 import { rootName, state } from "../state";
 import { applyBaseTitle } from "../version";
+import { renderTabs } from "./tabs";
+import { setWordCount } from "./statusbar";
 import { icons, logoSvg } from "./icons";
 import { syncTocButton } from "./toc";
 import { escAttr, escHtml } from "./util";
@@ -11,6 +13,8 @@ const welcomeEl = document.getElementById("welcome")!;
 export function showWelcome(): void {
     state.current = null;
     setProjectName(null);
+    renderTabs();
+    setWordCount("");
     document.getElementById("reader")!.innerHTML = "";
     document.getElementById("toc-panel")?.classList.add("hidden");
 
@@ -64,6 +68,8 @@ export function showNoFiles(): void {
     document.getElementById("reader")!.innerHTML =
         `<div class="reader-empty">${icons.file}<span>В этой папке нет .md файлов</span></div>`;
     document.getElementById("toc-panel")?.classList.add("hidden");
+    renderTabs();
+    setWordCount("");
     syncTocButton();
 }
 

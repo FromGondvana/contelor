@@ -457,9 +457,9 @@ export function highlightCurrent(): void {
     }
 }
 
-/* ================= вкладки сайдбара ================= */
+/* ================= виды сайдбара ================= */
 
-/** Переключает вкладку сайдбара «Структура» / «Избранные». */
+/** Переключает вид сайдбара «Проводник» / «Избранные». */
 export function switchSidebarTab(tab: "files" | "projects"): void {
     state.sidebarTab = tab;
     const s = state.settings;
@@ -468,10 +468,8 @@ export function switchSidebarTab(tab: "files" | "projects"): void {
         saveSettings();
     }
     document.getElementById("sidebar")!.dataset.tab = tab;
-    document.getElementById("tab-files")!.classList.toggle("active", tab === "files");
-    document.getElementById("tab-projects")!.classList.toggle("active", tab === "projects");
-    document.getElementById("tab-files-body")!.classList.toggle("hidden", tab !== "files");
-    document.getElementById("tab-projects-body")!.classList.toggle("hidden", tab !== "projects");
+    document.getElementById("view-files")!.classList.toggle("hidden", tab !== "files");
+    document.getElementById("view-projects")!.classList.toggle("hidden", tab !== "projects");
     if (tab === "projects") void ensureProjectTrees();
 }
 

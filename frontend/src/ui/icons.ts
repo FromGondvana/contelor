@@ -54,6 +54,8 @@ export const icons = {
     alert: S("<circle cx='12' cy='12' r='9'/><path d='M12 7.5V13'/><path d='M12 16.5h.01'/>"),
     pin: S("<path d='M12 17v5'/><path d='M9 10.76V7a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3.76a2 2 0 0 0 .59 1.42l1.82 1.82H6.59l1.82-1.82A2 2 0 0 0 9 10.76Z'/>"),
     pinOff: S("<path d='M12 17v5'/><path d='M15 6.5V7a1 1 0 0 0 1 1h1.5L21 12l-3.5 3.5H9.5'/><path d='M9 10.76V7a1 1 0 0 1 1-1h1.5'/><path d='m3 3 18 18'/>"),
+    columns: S("<rect width='18' height='18' x='3' y='3' rx='2'/><path d='M12 3v18'/>"),
+    activity: S("<polyline points='22 12 18 12 15 21 9 3 6 12 2 12'/>"),
 };
 
 /** Логотип Markdown для экрана приветствия. */

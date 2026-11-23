@@ -140,6 +140,8 @@ export interface Settings {
     recentRoots: string[];
     /** проект → последний открытый файл */
     lastFiles: Record<string, string>;
+    /** проект → открытые табы (пути) */
+    lastTabs: Record<string, string[]>;
     /** проект → недавние файлы */
     recents: Record<string, string[]>;
     /** проект → развёрнутые папки дерева */
@@ -173,6 +175,8 @@ export interface Settings {
     sidebarWidth: number;
     sidebarHidden: boolean;
     tocHidden: boolean;
+    /** превью рядом с редактором (side-by-side) */
+    splitPreview: boolean;
     zoom: number;
     /** каталог с папками проектов для вкладки «Избранные» ("" — не задан) */
     projectsDir: string;
@@ -190,6 +194,7 @@ export function defaultSettings(): Settings {
         lastProject: null,
         recentRoots: [],
         lastFiles: {},
+        lastTabs: {},
         recents: {},
         expanded: {},
         masks: {},
@@ -209,6 +214,7 @@ export function defaultSettings(): Settings {
         sidebarWidth: 280,
         sidebarHidden: false,
         tocHidden: false,
+        splitPreview: false,
         zoom: 1,
         projectsDir: "",
         favPinnedHidden: false,
