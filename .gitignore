@@ -1,0 +1,12 @@
+# Frontend dependencies
+node_modules/
+
+# Build output
+build/bin/
+*.exe
+
+# Local agent code maps (machine-local per AI Dev Spec)
+.agent/code/
+
+# Secrets
+.env
