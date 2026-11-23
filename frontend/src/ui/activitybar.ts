@@ -3,7 +3,7 @@ import type { ThemeName } from "../types";
 import { openSearch } from "./overlays";
 import { icons } from "./icons";
 import { switchSidebarTab } from "./projects";
-import { refreshStateView } from "./stateview";
+import { refreshWorkspaceView } from "./workspace";
 import { openSettings } from "./settings";
 import { toggleTocPanel } from "./toc";
 
@@ -32,9 +32,9 @@ export function wireActivitybar(): void {
         }
     });
     btn("ab-search").addEventListener("click", openSearch);
-    btn("ab-state").addEventListener("click", () => {
-        switchSidebarTab("state");
-        void refreshStateView();
+    btn("ab-workspace").addEventListener("click", () => {
+        switchSidebarTab("workspace");
+        void refreshWorkspaceView();
     });
     btn("ab-toc").addEventListener("click", toggleTocPanel);
     btn("ab-settings").addEventListener("click", openSettings);
@@ -43,7 +43,7 @@ export function wireActivitybar(): void {
     btn("ab-files").innerHTML = icons.panelLeft;
     btn("ab-projects").innerHTML = icons.pin;
     btn("ab-search").innerHTML = icons.search;
-    btn("ab-state").innerHTML = icons.activity;
+    btn("ab-workspace").innerHTML = icons.layers;
     btn("ab-toc").innerHTML = icons.list;
     btn("ab-settings").innerHTML = icons.gear;
     syncThemeIcon();

@@ -7,13 +7,14 @@ import (
 	"strings"
 )
 
-// Снимок рабочей памяти .agent/ для панели «Состояние» (read-only).
-type AgentState struct {
-	HasAgent   bool         `json:"hasAgent"`
-	PlanStatus string       `json:"planStatus"`
-	Waves      []AgentWave  `json:"waves"`
-	Ideas      []string     `json:"ideas"`
-	Session    AgentSession `json:"session"`
+// Снимок рабочей памяти .agent/ для панели «Рабочее пространство»
+// (read-only).
+type Workspace struct {
+	HasAgent  bool        `json:"hasAgent"`
+	Queue     []AgentTask `json:"queue"`
+	Questions []string    `json:"questions"`
+	Deferred  []string    `json:"deferred"`
+	Archive   []AgentWave `json:"archive"`
 }
 
 type AgentWave struct {
@@ -27,56 +28,49 @@ type AgentTask struct {
 	Note string `json:"note"`
 }
 
-type AgentSession struct {
-	State     []string `json:"state"`
-	Next      []string `json:"next"`
-	Questions []string `json:"questions"`
-}
-
-// AgentState парсит .agent/plan.md и .agent/session.md проекта и
-// возвращает JSON для фронтенда. Панель только читает — правки файлов
-// остаются за агентом/владельцем.
-func (a *App) AgentState(root string) (string, error) {
-	st := AgentState{}
-	if data, err := os.ReadFile(filepath.Join(root, ".agent", "plan.md")); err == nil {
-		st.HasAgent = true
-		parsePlan(string(data), &st)
+// Workspace парсит .agent/backlog.md (очередь, вопросы владельцу,
+// отложенные идеи) и .agent/archive.md (выполненные) и возвращает JSON
+// для фронтенда. Панель только читает — правки файлов остаются за
+// агентом/владельцем.
+func (a *App) Workspace(root string) (string, error) {
+	ws := Workspace{
+		Queue:     []AgentTask{},
+		Questions: []string{},
+		Deferred:  []string{},
+		Archive:   []AgentWave{},
 	}
-	if data, err := os.ReadFile(filepath.Join(root, ".agent", "session.md")); err == nil {
-		st.HasAgent = true
-		parseSession(string(data), &st.Session)
+	if data, err := os.ReadFile(filepath.Join(root, ".agent", "backlog.md")); err == nil {
+		ws.HasAgent = true
+		parseBacklog(string(data), &ws)
 	}
-	out, err := json.Marshal(st)
+	if data, err := os.ReadFile(filepath.Join(root, ".agent", "archive.md")); err == nil {
+		ws.HasAgent = true
+		parseArchive(string(data), &ws.Archive)
+	}
+	out, err := json.Marshal(ws)
 	if err != nil {
 		return "", err
 	}
 	return string(out), nil
 }
 
-/* ================= парсер plan.md ================= */
+/* ================= парсер backlog.md ================= */
 
-func parsePlan(text string, st *AgentState) {
-	section := "" // "wave" | "ideas" | ""
-	var wave *AgentWave
-
+func parseBacklog(text string, ws *Workspace) {
+	section := ""
 	for _, raw := range strings.Split(text, "\n") {
 		line := strings.TrimRight(raw, " \t\r")
 		trimmed := strings.TrimSpace(line)
 
-		if strings.HasPrefix(line, "Статус:") {
-			st.PlanStatus = strings.TrimSpace(strings.TrimPrefix(line, "Статус:"))
-			continue
-		}
 		if strings.HasPrefix(trimmed, "## ") {
-			title := strings.TrimSpace(strings.TrimPrefix(trimmed, "## "))
-			wave = nil
+			title := strings.TrimPrefix(trimmed, "## ")
 			switch {
-			case strings.HasPrefix(title, "Волна"):
-				section = "wave"
-				st.Waves = append(st.Waves, AgentWave{Title: title})
-				wave = &st.Waves[len(st.Waves)-1]
+			case strings.HasPrefix(title, "Очередь"):
+				section = "queue"
+			case strings.HasPrefix(title, "Вопросы"):
+				section = "questions"
 			case strings.HasPrefix(title, "Отложенные"):
-				section = "ideas"
+				section = "deferred"
 			default:
 				section = ""
 			}
@@ -87,28 +81,77 @@ func parsePlan(text string, st *AgentState) {
 			continue
 		}
 
-		// продолжение описания задачи (строки с отступом)
-		if section == "wave" && wave != nil && len(wave.Tasks) > 0 && isIndented(line) {
-			t := &wave.Tasks[len(wave.Tasks)-1]
-			t.Note = joinNote(t.Note, trimmed)
-			continue
-		}
-
-		switch {
-		case strings.HasPrefix(trimmed, "- [ ] "):
-			addPlanTask(wave, false, strings.TrimPrefix(trimmed, "- [ ] "))
-		case strings.HasPrefix(trimmed, "- [x] "), strings.HasPrefix(trimmed, "- [X] "):
-			addPlanTask(wave, true, strings.TrimPrefix(strings.TrimPrefix(trimmed, "- [x] "), "- [X] "))
-		case section == "ideas" && strings.HasPrefix(trimmed, "- "):
-			st.Ideas = append(st.Ideas, strings.TrimPrefix(trimmed, "- "))
+		switch section {
+		case "queue":
+			// продолжение записи (строки с отступом)
+			if len(ws.Queue) > 0 && isIndented(line) {
+				t := &ws.Queue[len(ws.Queue)-1]
+				t.Note = joinNote(t.Note, trimmed)
+				continue
+			}
+			if strings.HasPrefix(trimmed, "- ") {
+				name, note := splitTask(strings.TrimPrefix(trimmed, "- "))
+				ws.Queue = append(ws.Queue, AgentTask{Name: name, Note: note})
+			}
+		case "questions":
+			ws.Questions = joinListItem(ws.Questions, line, trimmed)
+		case "deferred":
+			ws.Deferred = joinListItem(ws.Deferred, line, trimmed)
 		}
 	}
 }
 
-func addPlanTask(wave *AgentWave, done bool, rest string) {
-	if wave == nil {
-		return
+// joinListItem дописывает элемент списка, склеивая строки-продолжения
+// с отступом в предыдущий элемент.
+func joinListItem(items []string, line, trimmed string) []string {
+	if len(items) > 0 && isIndented(line) {
+		items[len(items)-1] = joinNote(items[len(items)-1], trimmed)
+		return items
 	}
+	if strings.HasPrefix(trimmed, "- ") {
+		return append(items, strings.TrimPrefix(trimmed, "- "))
+	}
+	return items
+}
+
+/* ================= парсер archive.md ================= */
+
+func parseArchive(text string, waves *[]AgentWave) {
+	for _, raw := range strings.Split(text, "\n") {
+		line := strings.TrimRight(raw, " \t\r")
+		trimmed := strings.TrimSpace(line)
+
+		if strings.HasPrefix(trimmed, "## ") {
+			*waves = append(*waves, AgentWave{
+				Title: strings.TrimSpace(strings.TrimPrefix(trimmed, "## ")),
+			})
+			continue
+		}
+		if trimmed == "" || strings.HasPrefix(trimmed, "<!--") || strings.HasPrefix(trimmed, "-->") ||
+			strings.HasPrefix(trimmed, "# ") {
+			continue
+		}
+		if len(*waves) == 0 {
+			continue
+		}
+		w := &(*waves)[len(*waves)-1]
+		// продолжение описания задачи (строки с отступом)
+		if len(w.Tasks) > 0 && isIndented(line) {
+			t := &w.Tasks[len(w.Tasks)-1]
+			t.Note = joinNote(t.Note, trimmed)
+			continue
+		}
+		switch {
+		case strings.HasPrefix(trimmed, "- [ ] "):
+			addArchiveTask(w, false, strings.TrimPrefix(trimmed, "- [ ] "))
+		case strings.HasPrefix(trimmed, "- [x] "), strings.HasPrefix(trimmed, "- [X] "):
+			rest := strings.TrimPrefix(strings.TrimPrefix(trimmed, "- [x] "), "- [X] ")
+			addArchiveTask(w, true, rest)
+		}
+	}
+}
+
+func addArchiveTask(wave *AgentWave, done bool, rest string) {
 	name, note := splitTask(rest)
 	wave.Tasks = append(wave.Tasks, AgentTask{Done: done, Name: name, Note: note})
 }
@@ -137,42 +180,4 @@ func joinNote(note, add string) string {
 
 func isIndented(line string) bool {
 	return strings.HasPrefix(line, " ") || strings.HasPrefix(line, "\t")
-}
-
-/* ================= парсер session.md ================= */
-
-func parseSession(text string, s *AgentSession) {
-	section := ""
-	for _, raw := range strings.Split(text, "\n") {
-		line := strings.TrimRight(raw, " \t\r")
-		trimmed := strings.TrimSpace(line)
-
-		if strings.HasPrefix(trimmed, "## ") {
-			title := strings.TrimPrefix(trimmed, "## ")
-			switch {
-			case strings.HasPrefix(title, "Состояние"):
-				section = "state"
-			case strings.HasPrefix(title, "Что дальше"):
-				section = "next"
-			case strings.HasPrefix(title, "Открытые вопросы"):
-				section = "questions"
-			default:
-				section = ""
-			}
-			continue
-		}
-		if trimmed == "" || strings.HasPrefix(trimmed, "<!--") || strings.HasPrefix(trimmed, "-->") ||
-			strings.HasPrefix(trimmed, "# ") {
-			continue
-		}
-		item := strings.TrimPrefix(trimmed, "- ")
-		switch section {
-		case "state":
-			s.State = append(s.State, item)
-		case "next":
-			s.Next = append(s.Next, item)
-		case "questions":
-			s.Questions = append(s.Questions, item)
-		}
-	}
 }

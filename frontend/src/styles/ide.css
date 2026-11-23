@@ -237,9 +237,9 @@
     flex: none;
 }
 
-/* ---------- вью «Состояние» (.agent/) ---------- */
+/* ---------- вью «Рабочее пространство» (.agent/) ---------- */
 
-#state-panel {
+#workspace-panel {
     height: 100%;
     overflow-y: auto;
     padding: 12px 14px 28px;
@@ -329,4 +329,10 @@
     color: var(--text-faint);
     font-size: 12px;
     margin-top: 8px;
+}
+
+.st-archive summary {
+    cursor: pointer;
+    user-select: none;
+    width: fit-content;
 }

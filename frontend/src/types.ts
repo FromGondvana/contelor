@@ -53,7 +53,7 @@ export interface SearchAllResult {
 
 export type ThemeName = "dark" | "light";
 
-/* ================= панель «Состояние» (.agent/) ================= */
+/* ================= панель «Рабочее пространство» (.agent/) ================= */
 
 export interface AgentTaskInfo {
     done: boolean;
@@ -66,19 +66,13 @@ export interface AgentWaveInfo {
     tasks: AgentTaskInfo[];
 }
 
-export interface AgentSessionInfo {
-    state: string[];
-    next: string[];
-    questions: string[];
-}
-
-/** Снимок .agent/ из Go-биндинга AgentState. */
-export interface AgentStateInfo {
+/** Снимок рабочей памяти .agent/ из Go-биндинга Workspace. */
+export interface WorkspaceInfo {
     hasAgent: boolean;
-    planStatus: string;
-    waves: AgentWaveInfo[];
-    ideas: string[];
-    session: AgentSessionInfo;
+    queue: AgentTaskInfo[];
+    questions: string[];
+    deferred: string[];
+    archive: AgentWaveInfo[];
 }
 
 /** Папка из каталога проектов (биндинг ListProjects). */
@@ -199,7 +193,7 @@ export interface Settings {
     /** стартовый набор маркеров уже добавлен (не сеять повторно) */
     markersSeeded?: boolean;
     /** активная вкладка сайдбара */
-    sidebarTab: "files" | "projects" | "state";
+    sidebarTab: "files" | "projects" | "workspace";
     sidebarWidth: number;
     sidebarHidden: boolean;
     tocHidden: boolean;

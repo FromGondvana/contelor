@@ -31,7 +31,7 @@ export const state = {
     history: [] as HistoryEntry[],
     historyIdx: -1,
     /** активная вкладка сайдбара */
-    sidebarTab: "files" as "files" | "projects" | "state",
+    sidebarTab: "files" as "files" | "projects" | "workspace",
     /** кэш md-деревьев закреплённых проектов (путь → дерево) */
     projectTrees: new Map<string, FileNode>(),
 };
@@ -174,6 +174,9 @@ export async function loadSettings(): Promise<Settings> {
             if (add.length) s.markers = [...(s.markers ?? []), ...add];
             s.markersSeeded = true;
         }
+        // миграция: панель «Состояние» заменена «Рабочим пространством»
+        const tabs: Settings["sidebarTab"][] = ["files", "projects", "workspace"];
+        if (!tabs.includes(s.sidebarTab)) s.sidebarTab = "files";
         return s;
     } catch {
         return defaultSettings();

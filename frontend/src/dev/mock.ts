@@ -265,20 +265,33 @@ function sourcesFor(root: string): Record<string, string> {
 const app = {
     Version: async (): Promise<string> => "0.1.0-mock",
 
-    AgentState: async (root: string): Promise<string> => {
+    Workspace: async (root: string): Promise<string> => {
         if (root !== FIXTURE_ROOT) {
             return JSON.stringify({
                 hasAgent: false,
-                planStatus: "",
-                waves: [],
-                ideas: [],
-                session: { state: [], next: [], questions: [] },
+                queue: [],
+                questions: [],
+                deferred: [],
+                archive: [],
             });
         }
         return JSON.stringify({
             hasAgent: true,
-            planStatus: "Демо: открыта волна 1 (фикстура мока).",
-            waves: [
+            queue: [
+                {
+                    done: false,
+                    name: "Режимы сайдбара",
+                    note: "Проводник / MD-проводник / Доска.",
+                },
+                {
+                    done: false,
+                    name: "«Избранные» → «Доска»",
+                    note: "Избранное переделать в закрепления.",
+                },
+            ],
+            questions: ["Вопрос из мока?"],
+            deferred: ["Идея из мока — 23.11.26"],
+            archive: [
                 {
                     title: "Волна 1 — Демо",
                     tasks: [
@@ -287,20 +300,9 @@ const app = {
                             name: "Каркас интерфейса",
                             note: "Готово, когда: окно открывается.",
                         },
-                        {
-                            done: false,
-                            name: "Панель состояния",
-                            note: "Готово, когда: волны и задачи видны без открытия файлов.",
-                        },
                     ],
                 },
             ],
-            ideas: ["Идея из мока — 23.11.26"],
-            session: {
-                state: ["Mock-фикстура для проверки панели в браузере."],
-                next: ["Проверить панель «Состояние»."],
-                questions: ["Вопрос из мока?"],
-            },
         });
     },
 

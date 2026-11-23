@@ -5,7 +5,7 @@ import { updateTreeHeader } from "./ui/masks";
 import { syncTopbarActions } from "./editor/editor";
 import { renderTree } from "./ui/tree";
 import { replaceTabs } from "./ui/tabs";
-import { refreshStateView } from "./ui/stateview";
+import { refreshWorkspaceView } from "./ui/workspace";
 import { openFile } from "./ui/viewer";
 import { hideWelcome, setProjectName, showNoFiles, showWelcome } from "./ui/welcome";
 import type { FileNode } from "./types";
@@ -63,7 +63,7 @@ export async function openProject(root: string, openRel?: string): Promise<boole
     setProjectName(state.projectName);
     updateTreeHeader();
     renderTree();
-    void refreshStateView();
+    void refreshWorkspaceView();
     hideWelcome();
 
     // явный файл из клика открываем всегда — даже если активная маска

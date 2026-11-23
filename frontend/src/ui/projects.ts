@@ -459,8 +459,8 @@ export function highlightCurrent(): void {
 
 /* ================= виды сайдбара ================= */
 
-/** Переключает вид сайдбара «Проводник» / «Избранные» / «Состояние». */
-export function switchSidebarTab(tab: "files" | "projects" | "state"): void {
+/** Переключает вид сайдбара «Проводник» / «Избранные» / «Рабочее пространство». */
+export function switchSidebarTab(tab: "files" | "projects" | "workspace"): void {
     state.sidebarTab = tab;
     const s = state.settings;
     if (s) {
@@ -470,7 +470,7 @@ export function switchSidebarTab(tab: "files" | "projects" | "state"): void {
     document.getElementById("sidebar")!.dataset.tab = tab;
     document.getElementById("view-files")!.classList.toggle("hidden", tab !== "files");
     document.getElementById("view-projects")!.classList.toggle("hidden", tab !== "projects");
-    document.getElementById("view-state")!.classList.toggle("hidden", tab !== "state");
+    document.getElementById("view-workspace")!.classList.toggle("hidden", tab !== "workspace");
     if (tab === "projects") void ensureProjectTrees();
 }
 

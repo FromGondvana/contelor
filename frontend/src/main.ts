@@ -55,7 +55,7 @@ import { toggleTocPanel } from "./ui/toc";
 import { buildEditorToolbar } from "./editor/editor";
 import { cycleTab, renderTabs, setTabOpener, setTabsEmptied } from "./ui/tabs";
 import { schedulePreview, syncSplitVisibility } from "./ui/preview";
-import { refreshStateView } from "./ui/stateview";
+import { refreshWorkspaceView } from "./ui/workspace";
 import { setVersionLabel, setWordCount } from "./ui/statusbar";
 import { flattenFiles, openProject, pickAndOpenProject, refreshAll } from "./project";
 
@@ -72,7 +72,7 @@ async function boot(): Promise<void> {
     document.documentElement.style.setProperty("--sidebar-w", `${s.sidebarWidth}px`);
     if (s.zoom !== 1) document.body.style.zoom = String(s.zoom);
     if (s.sidebarHidden) document.getElementById("app")!.classList.add("no-sidebar");
-    if (s.sidebarTab === "projects") switchSidebarTab("projects");
+    if (s.sidebarTab === "projects" || s.sidebarTab === "workspace") switchSidebarTab(s.sidebarTab);
     syncActivityToggles();
 
     setNavIcons();
@@ -291,7 +291,7 @@ async function refreshAfterChange(): Promise<void> {
         invalidateProjectTree(state.root);
         void loadProjectTree(state.root).then(() => renderProjects());
     }
-    void refreshStateView();
+    void refreshWorkspaceView();
     // файл открыт в редакторе — не перечитываем его под руками пользователя,
     // иначе правки будут затёрты (свой WriteFile игнорируется guard'ом выше)
     if (editorActive()) return;

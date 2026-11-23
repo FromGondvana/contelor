@@ -56,6 +56,7 @@ export const icons = {
     pinOff: S("<path d='M12 17v5'/><path d='M15 6.5V7a1 1 0 0 0 1 1h1.5L21 12l-3.5 3.5H9.5'/><path d='M9 10.76V7a1 1 0 0 1 1-1h1.5'/><path d='m3 3 18 18'/>"),
     columns: S("<rect width='18' height='18' x='3' y='3' rx='2'/><path d='M12 3v18'/>"),
     activity: S("<polyline points='22 12 18 12 15 21 9 3 6 12 2 12'/>"),
+    layers: S("<path d='M12 2 2 7l10 5 10-5-10-5Z'/><path d='m2 12 10 5 10-5'/><path d='m2 17 10 5 10-5'/>"),
 };
 
 /** Логотип Markdown для экрана приветствия. */

@@ -2,104 +2,148 @@ package main
 
 import (
 	"encoding/json"
-	"strings"
+	"os"
+	"path/filepath"
 	"testing"
 )
 
-const samplePlan = `# План работ
+// writeAgentFile кладёт файл в .agent/ временного проекта.
+func writeAgentFile(t *testing.T, root, name, content string) {
+	t.Helper()
+	dir := filepath.Join(root, ".agent")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
 
-Статус: видение зафиксировано; открыта волна 1.
+const testBacklog = `# Backlog — очередь работ
 
-## Волна 1 — Форк и фундамент
+## Очередь
 
-- [ ] **Видение продукта** — заполнить docs/product.md: проблема,
-  пользователь, сценарии.
-  Готово, когда: секции заполнены.
-- [x] **git init** — свежий репозиторий. (9d5b88c)
+- **Режимы сайдбара** — три режима левой панели.
+  Критерий: режимы переключаются в activity bar.
+  Примечание: расходится со сценарием «Фокус».
+- **«Избранные» → «Доска»** — избранное переделать в закрепления.
 
-## Волна 2 — IDE-каркас
+## Вопросы владельцу
 
-- [ ] **Каркас лейаута** — activity bar + сайдбар-вью.
+- Заводить git-remote и push?
+- Настройки: переносить старый settings.json при
+  первом запуске или начать с нуля?
 
 ## Отложенные идеи
 
-- Переименовать папку воркспейса — 23.11.26.
+- Outline (TOC) в сайдбаре.
+
+## Формат записи
+
+- **Название** — что сделать и зачем.
+  Критерий: наблюдаемый результат.
 `
 
-func TestParsePlan(t *testing.T) {
-	st := AgentState{}
-	parsePlan(samplePlan, &st)
+const testArchive = `# Архив — выполненные задачи
 
-	if st.PlanStatus != "видение зафиксировано; открыта волна 1." {
-		t.Errorf("PlanStatus = %q", st.PlanStatus)
-	}
-	if len(st.Waves) != 2 {
-		t.Fatalf("волн: %d, ожидается 2", len(st.Waves))
-	}
-	w1 := st.Waves[0]
-	if w1.Title != "Волна 1 — Форк и фундамент" {
-		t.Errorf("заголовок волны: %q", w1.Title)
-	}
-	if len(w1.Tasks) != 2 {
-		t.Fatalf("задач в волне 1: %d, ожидается 2", len(w1.Tasks))
-	}
-	tk := w1.Tasks[0]
-	if tk.Done || tk.Name != "Видение продукта" {
-		t.Errorf("задача 1: %+v", tk)
-	}
-	if !strings.Contains(tk.Note, "пользователь, сценарии.") ||
-		!strings.Contains(tk.Note, "Готово, когда: секции заполнены.") {
-		t.Errorf("примечание не собрало строки-продолжения: %q", tk.Note)
-	}
-	if !w1.Tasks[1].Done || w1.Tasks[1].Name != "git init" {
-		t.Errorf("задача 2: %+v", w1.Tasks[1])
-	}
-	if len(st.Waves[1].Tasks) != 1 || st.Waves[1].Tasks[0].Name != "Каркас лейаута" {
-		t.Errorf("волна 2: %+v", st.Waves[1])
-	}
-	if len(st.Ideas) != 1 || !strings.Contains(st.Ideas[0], "Переименовать папку") {
-		t.Errorf("отложенные идеи: %v", st.Ideas)
-	}
-}
+## Волна 1 — Форк и фундамент
 
-const sampleSession = `# Session — где остановились
+- [x] **Доки MVP** — заполнить доки. (9d5b88c)
+  Готово, когда: плейсхолдеров нет.
+- [x] **git init** — свежий репозиторий. (9d5b88c)
 
-Агент читает в начале сессии и перезаписывает в конце.
+## Выполненные
 
-## Состояние
-
-- Проект инициализирован: создан скелет.
-- Git пока не инициализирован.
-
-## Что дальше
-
-Взять задачу «Видение продукта» из волны 1.
-
-## Открытые вопросы
-
-- Что такое Contelor?
-- Какой стек?
+- [x] **Протокол** — упрощение рабочей памяти. (2026-11-23)
 `
 
-func TestParseSession(t *testing.T) {
-	s := AgentSession{}
-	parseSession(sampleSession, &s)
-	if len(s.State) != 2 || len(s.Next) != 1 || len(s.Questions) != 2 {
-		t.Fatalf("секции: state=%d next=%d q=%d", len(s.State), len(s.Next), len(s.Questions))
-	}
-	if s.Next[0] != "Взять задачу «Видение продукта» из волны 1." {
-		t.Errorf("next: %q", s.Next[0])
-	}
-}
+func TestWorkspaceParsesBacklogAndArchive(t *testing.T) {
+	root := t.TempDir()
+	writeAgentFile(t, root, "backlog.md", testBacklog)
+	writeAgentFile(t, root, "archive.md", testArchive)
 
-func TestAgentStateJSON(t *testing.T) {
-	st := AgentState{HasAgent: true, PlanStatus: "тест"}
-	parsePlan(samplePlan, &st)
-	out, err := json.Marshal(st)
+	var app App
+	out, err := app.Workspace(root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(out), `"hasAgent":true`) {
-		t.Errorf("нет hasAgent: %s", out)
+	var ws Workspace
+	if err := json.Unmarshal([]byte(out), &ws); err != nil {
+		t.Fatal(err)
+	}
+
+	if !ws.HasAgent {
+		t.Fatal("hasAgent = false, хочу true")
+	}
+
+	if len(ws.Queue) != 2 {
+		t.Fatalf("записей в очереди %d, хочу 2", len(ws.Queue))
+	}
+	if ws.Queue[0].Name != "Режимы сайдбара" {
+		t.Errorf("имя 1-й записи: %q", ws.Queue[0].Name)
+	}
+	want := "три режима левой панели. Критерий: режимы переключаются в activity bar. Примечание: расходится со сценарием «Фокус»."
+	if ws.Queue[0].Note != want {
+		t.Errorf("примечание 1-й записи:\n %q\nхочу:\n %q", ws.Queue[0].Note, want)
+	}
+	if ws.Queue[1].Name != "«Избранные» → «Доска»" || ws.Queue[1].Done {
+		t.Errorf("2-я запись: %+v", ws.Queue[1])
+	}
+
+	if len(ws.Questions) != 2 {
+		t.Fatalf("вопросов %d, хочу 2", len(ws.Questions))
+	}
+	wantQ := "Настройки: переносить старый settings.json при первом запуске или начать с нуля?"
+	if ws.Questions[1] != wantQ {
+		t.Errorf("2-й вопрос:\n %q\nхочу:\n %q", ws.Questions[1], wantQ)
+	}
+
+	if len(ws.Deferred) != 1 || ws.Deferred[0] != "Outline (TOC) в сайдбаре." {
+		t.Errorf("отложенные идеи: %+v", ws.Deferred)
+	}
+
+	if len(ws.Archive) != 2 {
+		t.Fatalf("групп архива %d, хочу 2", len(ws.Archive))
+	}
+	if ws.Archive[0].Title != "Волна 1 — Форк и фундамент" {
+		t.Errorf("заголовок группы: %q", ws.Archive[0].Title)
+	}
+	if len(ws.Archive[0].Tasks) != 2 {
+		t.Fatalf("задач в волне 1: %d, хочу 2", len(ws.Archive[0].Tasks))
+	}
+	task := ws.Archive[0].Tasks[0]
+	if !task.Done || task.Name != "Доки MVP" {
+		t.Errorf("1-я задача архива: %+v", task)
+	}
+	wantNote := "заполнить доки. (9d5b88c) Готово, когда: плейсхолдеров нет."
+	if task.Note != wantNote {
+		t.Errorf("примечание задачи:\n %q\nхочу:\n %q", task.Note, wantNote)
+	}
+}
+
+func TestWorkspaceWithoutAgentDir(t *testing.T) {
+	var app App
+	out, err := app.Workspace(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ws Workspace
+	if err := json.Unmarshal([]byte(out), &ws); err != nil {
+		t.Fatal(err)
+	}
+	if ws.HasAgent {
+		t.Error("hasAgent = true без .agent/, хочу false")
+	}
+	if ws.Queue == nil || ws.Questions == nil || ws.Deferred == nil || ws.Archive == nil {
+		t.Error("пустые поля должны сериализоваться в [], не null")
+	}
+}
+
+func TestArchiveIgnoresTextBeforeFirstGroup(t *testing.T) {
+	text := "Забытый текст без заголовка\n- [x] **Сирота** — не должна попасть в группы.\n\n## Группа\n\n- [x] **Задача** — суть.\n"
+	var waves []AgentWave
+	parseArchive(text, &waves)
+	if len(waves) != 1 || len(waves[0].Tasks) != 1 {
+		t.Fatalf("хочу 1 группу с 1 задачей, получено: %+v", waves)
 	}
 }
