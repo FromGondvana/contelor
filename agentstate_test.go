@@ -7,14 +7,14 @@ import (
 	"testing"
 )
 
-// writeAgentFile кладёт файл в .agent/ временного проекта.
-func writeAgentFile(t *testing.T, root, name, content string) {
+// writeFile кладёт файл по пути rel (слэши) во временный проект.
+func writeFile(t *testing.T, root, rel, content string) {
 	t.Helper()
-	dir := filepath.Join(root, ".agent")
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	p := filepath.Join(root, filepath.FromSlash(rel))
+	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o644); err != nil {
+	if err := os.WriteFile(p, []byte(content), 0o644); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -44,23 +44,25 @@ const testBacklog = `# Backlog — очередь работ
   Критерий: наблюдаемый результат.
 `
 
-const testArchive = `# Архив — выполненные задачи
+const testArchiveW1 = `# Архив — выполненные задачи
 
 ## Волна 1 — Форк и фундамент
 
 - [x] **Доки MVP** — заполнить доки. (9d5b88c)
   Готово, когда: плейсхолдеров нет.
 - [x] **git init** — свежий репозиторий. (9d5b88c)
+`
 
-## Выполненные
+const testArchiveW2 = `## Выполненные
 
 - [x] **Протокол** — упрощение рабочей памяти. (2026-11-23)
 `
 
 func TestWorkspaceParsesBacklogAndArchive(t *testing.T) {
 	root := t.TempDir()
-	writeAgentFile(t, root, "backlog.md", testBacklog)
-	writeAgentFile(t, root, "archive.md", testArchive)
+	writeFile(t, root, "docs/backlog.md", testBacklog)
+	writeFile(t, root, ".agent/archive/w1.md", testArchiveW1)
+	writeFile(t, root, ".agent/archive/w2.md", testArchiveW2)
 
 	var app App
 	out, err := app.Workspace(root)
@@ -102,6 +104,7 @@ func TestWorkspaceParsesBacklogAndArchive(t *testing.T) {
 		t.Errorf("отложенные идеи: %+v", ws.Deferred)
 	}
 
+	// волны из двух файлов склеиваются по порядку имён
 	if len(ws.Archive) != 2 {
 		t.Fatalf("групп архива %d, хочу 2", len(ws.Archive))
 	}
@@ -119,6 +122,36 @@ func TestWorkspaceParsesBacklogAndArchive(t *testing.T) {
 	if task.Note != wantNote {
 		t.Errorf("примечание задачи:\n %q\nхочу:\n %q", task.Note, wantNote)
 	}
+	if ws.Archive[0].File != ".agent/archive/w1.md" {
+		t.Errorf("файл волны 1: %q", ws.Archive[0].File)
+	}
+	if ws.Archive[1].Title != "Выполненные" || ws.Archive[1].File != ".agent/archive/w2.md" {
+		t.Errorf("волна 2: %+v", ws.Archive[1])
+	}
+}
+
+func TestWorkspaceArchiveOnly(t *testing.T) {
+	root := t.TempDir()
+	writeFile(t, root, ".agent/archive/w1.md", testArchiveW1)
+
+	var app App
+	out, err := app.Workspace(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ws Workspace
+	if err := json.Unmarshal([]byte(out), &ws); err != nil {
+		t.Fatal(err)
+	}
+	if !ws.HasAgent {
+		t.Error("hasAgent = false при наличии .agent/archive/, хочу true")
+	}
+	if len(ws.Queue) != 0 || len(ws.Questions) != 0 || len(ws.Deferred) != 0 {
+		t.Errorf("очередь должна быть пуста: %+v", ws)
+	}
+	if len(ws.Archive) != 1 || ws.Archive[0].Title != "Волна 1 — Форк и фундамент" {
+		t.Errorf("архив: %+v", ws.Archive)
+	}
 }
 
 func TestWorkspaceWithoutAgentDir(t *testing.T) {
@@ -132,7 +165,7 @@ func TestWorkspaceWithoutAgentDir(t *testing.T) {
 		t.Fatal(err)
 	}
 	if ws.HasAgent {
-		t.Error("hasAgent = true без .agent/, хочу false")
+		t.Error("hasAgent = true без рабочей памяти, хочу false")
 	}
 	if ws.Queue == nil || ws.Questions == nil || ws.Deferred == nil || ws.Archive == nil {
 		t.Error("пустые поля должны сериализоваться в [], не null")

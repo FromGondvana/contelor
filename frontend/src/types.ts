@@ -53,7 +53,7 @@ export interface SearchAllResult {
 
 export type ThemeName = "dark" | "light";
 
-/* ================= панель «Рабочее пространство» (.agent/) ================= */
+/* ================= панель «Рабочее пространство» (backlog + архив) ================= */
 
 export interface AgentTaskInfo {
     done: boolean;
@@ -63,10 +63,12 @@ export interface AgentTaskInfo {
 
 export interface AgentWaveInfo {
     title: string;
+    /** Относительный путь файла волны (forward slashes). */
+    file: string;
     tasks: AgentTaskInfo[];
 }
 
-/** Снимок рабочей памяти .agent/ из Go-биндинга Workspace. */
+/** Снимок рабочей памяти (docs/backlog.md, .agent/archive/) из Go-биндинга Workspace. */
 export interface WorkspaceInfo {
     hasAgent: boolean;
     queue: AgentTaskInfo[];

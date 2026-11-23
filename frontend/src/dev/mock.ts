@@ -158,6 +158,10 @@ applyTheme(settings.theme);
 - Код сопровождать пояснением
 - Таблицы — для сравнений
 `,
+        ".agent/archive/w1.md": `## Волна 1 — Демо
+
+- [x] **Каркас интерфейса** — окно открывается.
+`,
     },
     "C:\\my-projects\\blog": {
         "README.md": `# Блог
@@ -294,6 +298,7 @@ const app = {
             archive: [
                 {
                     title: "Волна 1 — Демо",
+                    file: ".agent/archive/w1.md",
                     tasks: [
                         {
                             done: true,

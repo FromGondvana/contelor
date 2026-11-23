@@ -7,8 +7,8 @@ import (
 	"strings"
 )
 
-// Снимок рабочей памяти .agent/ для панели «Рабочее пространство»
-// (read-only).
+// Снимок рабочей памяти (docs/backlog.md, .agent/archive/) для панели
+// «Рабочее пространство» (read-only).
 type Workspace struct {
 	HasAgent  bool        `json:"hasAgent"`
 	Queue     []AgentTask `json:"queue"`
@@ -19,6 +19,7 @@ type Workspace struct {
 
 type AgentWave struct {
 	Title string      `json:"title"`
+	File  string      `json:"file"`
 	Tasks []AgentTask `json:"tasks"`
 }
 
@@ -28,8 +29,9 @@ type AgentTask struct {
 	Note string `json:"note"`
 }
 
-// Workspace парсит .agent/backlog.md (очередь, вопросы владельцу,
-// отложенные идеи) и .agent/archive.md (выполненные) и возвращает JSON
+// Workspace парсит docs/backlog.md (очередь, вопросы владельцу,
+// отложенные идеи) и .agent/archive/*.md (выполненные; файл на волну,
+// волны склеиваются по порядку имён файлов; ADR-7) и возвращает JSON
 // для фронтенда. Панель только читает — правки файлов остаются за
 // агентом/владельцем.
 func (a *App) Workspace(root string) (string, error) {
@@ -39,13 +41,27 @@ func (a *App) Workspace(root string) (string, error) {
 		Deferred:  []string{},
 		Archive:   []AgentWave{},
 	}
-	if data, err := os.ReadFile(filepath.Join(root, ".agent", "backlog.md")); err == nil {
+	if data, err := os.ReadFile(filepath.Join(root, "docs", "backlog.md")); err == nil {
 		ws.HasAgent = true
 		parseBacklog(string(data), &ws)
 	}
-	if data, err := os.ReadFile(filepath.Join(root, ".agent", "archive.md")); err == nil {
+	arcFiles, _ := filepath.Glob(filepath.Join(root, ".agent", "archive", "*.md"))
+	for _, f := range arcFiles {
+		data, err := os.ReadFile(f)
+		if err != nil {
+			continue
+		}
 		ws.HasAgent = true
+		rel, err := filepath.Rel(root, f)
+		if err != nil {
+			rel = f
+		}
+		rel = filepath.ToSlash(rel)
+		n := len(ws.Archive)
 		parseArchive(string(data), &ws.Archive)
+		for i := n; i < len(ws.Archive); i++ {
+			ws.Archive[i].File = rel
+		}
 	}
 	out, err := json.Marshal(ws)
 	if err != nil {
