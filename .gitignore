@@ -12,9 +12,5 @@ frontend/package.json.md5
 .zcode/
 .DS_Store
 
-# Локальные карты кода агента (per AI Dev Spec)
-.agent/backend.md
-.agent/frontend.md
-
 # Секреты
 .env
