@@ -41,7 +41,7 @@
 
 ## Этапы
 
-Подробный план работ живёт в [.agent/plan.md](../.agent/plan.md), не здесь.
+Очередь работ живёт в [.agent/backlog.md](../.agent/backlog.md), не здесь.
 
 - **Этап 1 — MVP (v0.1):** форк ReaderMD → Contelor; IDE-каркас VS Code-стиля
   (activity bar, сайдбар-вью, табы, side-by-side preview, статусбар); панель
