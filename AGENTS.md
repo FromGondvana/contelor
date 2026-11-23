@@ -24,6 +24,7 @@ ReaderMD v1.2 с переработкой UI в IDE-стиль (Go + Wails, Wind
 | Решения и их мотивы | `.agent/decisions.md` |
 | Сырые мысли и пожелания владельца | `docs/inbox.md` |
 | Термины проекта | `docs/glossary.md` |
+| Методология md-слоя (описание подхода) | `docs/methodology.md` |
 | Видение, сценарии, не-цели | `docs/product.md` |
 | Слои, данные, техрешения | `docs/architecture.md` |
 | Карты кода | `.agent/backend.md`, `.agent/frontend.md` (в `.gitignore`) |
