@@ -6,6 +6,7 @@ interface GoApp {
     LoadTree(root: string, optsJson: string): Promise<FileNode>;
     ReadFile(root: string, rel: string): Promise<FileContent>;
     ReadFileBase64(root: string, rel: string): Promise<string>;
+    AgentState(root: string): Promise<string>;
     SearchAll(root: string, query: string): Promise<SearchAllResult>;
     SearchFiles(root: string, query: string): Promise<string[]>;
     ListProjects(dir: string): Promise<ProjectEntry[]>;

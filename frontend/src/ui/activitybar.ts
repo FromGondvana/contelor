@@ -3,6 +3,7 @@ import type { ThemeName } from "../types";
 import { openSearch } from "./overlays";
 import { icons } from "./icons";
 import { switchSidebarTab } from "./projects";
+import { refreshStateView } from "./stateview";
 import { openSettings } from "./settings";
 import { toggleTocPanel } from "./toc";
 
@@ -31,6 +32,10 @@ export function wireActivitybar(): void {
         }
     });
     btn("ab-search").addEventListener("click", openSearch);
+    btn("ab-state").addEventListener("click", () => {
+        switchSidebarTab("state");
+        void refreshStateView();
+    });
     btn("ab-toc").addEventListener("click", toggleTocPanel);
     btn("ab-settings").addEventListener("click", openSettings);
     btn("ab-theme").addEventListener("click", toggleTheme);

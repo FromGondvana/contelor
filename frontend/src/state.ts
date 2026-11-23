@@ -31,7 +31,7 @@ export const state = {
     history: [] as HistoryEntry[],
     historyIdx: -1,
     /** активная вкладка сайдбара */
-    sidebarTab: "files" as "files" | "projects",
+    sidebarTab: "files" as "files" | "projects" | "state",
     /** кэш md-деревьев закреплённых проектов (путь → дерево) */
     projectTrees: new Map<string, FileNode>(),
 };

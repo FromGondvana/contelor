@@ -55,6 +55,7 @@ import { toggleTocPanel } from "./ui/toc";
 import { buildEditorToolbar } from "./editor/editor";
 import { cycleTab, renderTabs, setTabOpener, setTabsEmptied } from "./ui/tabs";
 import { schedulePreview, syncSplitVisibility } from "./ui/preview";
+import { refreshStateView } from "./ui/stateview";
 import { setVersionLabel, setWordCount } from "./ui/statusbar";
 import { flattenFiles, openProject, pickAndOpenProject, refreshAll } from "./project";
 
@@ -290,6 +291,7 @@ async function refreshAfterChange(): Promise<void> {
         invalidateProjectTree(state.root);
         void loadProjectTree(state.root).then(() => renderProjects());
     }
+    void refreshStateView();
     // файл открыт в редакторе — не перечитываем его под руками пользователя,
     // иначе правки будут затёрты (свой WriteFile игнорируется guard'ом выше)
     if (editorActive()) return;

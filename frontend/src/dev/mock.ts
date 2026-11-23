@@ -265,6 +265,45 @@ function sourcesFor(root: string): Record<string, string> {
 const app = {
     Version: async (): Promise<string> => "0.1.0-mock",
 
+    AgentState: async (root: string): Promise<string> => {
+        if (root !== FIXTURE_ROOT) {
+            return JSON.stringify({
+                hasAgent: false,
+                planStatus: "",
+                waves: [],
+                ideas: [],
+                session: { state: [], next: [], questions: [] },
+            });
+        }
+        return JSON.stringify({
+            hasAgent: true,
+            planStatus: "Демо: открыта волна 1 (фикстура мока).",
+            waves: [
+                {
+                    title: "Волна 1 — Демо",
+                    tasks: [
+                        {
+                            done: true,
+                            name: "Каркас интерфейса",
+                            note: "Готово, когда: окно открывается.",
+                        },
+                        {
+                            done: false,
+                            name: "Панель состояния",
+                            note: "Готово, когда: волны и задачи видны без открытия файлов.",
+                        },
+                    ],
+                },
+            ],
+            ideas: ["Идея из мока — 23.11.26"],
+            session: {
+                state: ["Mock-фикстура для проверки панели в браузере."],
+                next: ["Проверить панель «Состояние»."],
+                questions: ["Вопрос из мока?"],
+            },
+        });
+    },
+
     // 1-й вызов — открытие проекта; последующие — выбор каталога проектов
     ChooseFolder: ((): ((title: string) => Promise<string>) => {
         let calls = 0;
