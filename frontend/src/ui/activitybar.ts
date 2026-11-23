@@ -77,7 +77,8 @@ export function toggleSidebar(): void {
 
 function toggleTheme(): void {
     const s = state.settings!;
-    applyTheme(s.theme === "dark" ? "light" : "dark");
+    s.theme = s.theme === "dark" ? "light" : "dark";
+    applyTheme(s.theme);
     saveSettings();
 }
 
@@ -90,5 +91,5 @@ export function applyTheme(theme: ThemeName): void {
 function syncThemeIcon(): void {
     const btn = document.getElementById("ab-theme");
     if (!btn) return;
-    btn.innerHTML = (state.settings?.theme ?? "dark") === "dark" ? icons.sun : icons.moon;
+    btn.innerHTML = (document.documentElement.dataset.theme ?? "dark") === "dark" ? icons.sun : icons.moon;
 }

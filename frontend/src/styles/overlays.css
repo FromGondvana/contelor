@@ -425,6 +425,37 @@
     overflow-y: auto;
 }
 
+/* секции диалога настроек, разделённые линиями */
+
+.settings-section + .settings-section {
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+}
+
+/* подпись поля слева (Тема) и компактный селект справа */
+
+.settings-name {
+    font-size: 13px;
+    color: var(--text);
+}
+
+.settings-select {
+    width: auto;
+    flex: none;
+    min-width: 170px;
+}
+
+/* подзаголовок блока внутри секции */
+
+.settings-sub {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text);
+    margin: 12px 0 4px;
+}
+
 .settings-row {
     display: flex;
     align-items: center;

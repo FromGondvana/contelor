@@ -1,5 +1,6 @@
 import { saveSettings, state } from "../state";
-import { HIGHLIGHT_PRESETS, splitWords, type MarkerRule } from "../types";
+import { HIGHLIGHT_PRESETS, splitWords, type MarkerRule, type ThemeName } from "../types";
+import { applyTheme } from "./activitybar";
 import { chooseFolder } from "../project";
 import { icons } from "./icons";
 import { escAttr, escHtml } from "./util";
@@ -21,6 +22,8 @@ interface TplDraft {
 
 let markerDraft: MarkerRule[] = [];
 let tplDraft: TplDraft[] = [];
+/** тема: применяется сразу (предпросмотр), сохраняется по «Готово» */
+let themeDraft: ThemeName = "dark";
 
 /** Открывает настройки. Повторный вызов закрывает. */
 export function openSettings(): void {
@@ -31,6 +34,7 @@ export function openSettings(): void {
     const s = state.settings;
     if (!s) return;
 
+    themeDraft = s.theme;
     markerDraft = (s.markers ?? []).map((m) => ({ ...m }));
     tplDraft = (s.templates ?? []).map((t) => ({
         name: t.name,
@@ -45,7 +49,20 @@ export function openSettings(): void {
         `<div class="dialog dialog--settings" role="dialog" aria-label="Настройки">` +
         `<div class="dialog-title">Настройки</div>` +
 
-        `<label class="dialog-label">Каталог проектов</label>` +
+        `<div class="settings-section">` +
+        `<label class="dialog-label">Внешний вид</label>` +
+        `<div class="settings-row">` +
+        `<span class="settings-name">Тема</span>` +
+        `<select class="dialog-select settings-select" data-field="theme">` +
+        `<option value="dark">Тёмная</option>` +
+        `<option value="light">Светлая</option>` +
+        `</select>` +
+        `</div>` +
+        `</div>` +
+
+        `<div class="settings-section">` +
+        `<label class="dialog-label">Проекты</label>` +
+        `<div class="dialog-text">Каталог, внутри которого лежат папки проектов — они показываются во вкладке «Проекты» сайдбара.</div>` +
         `<div class="settings-row">` +
         `<input type="text" class="dialog-input" data-field="projects-dir" readonly ` +
         `value="${escAttr(s.projectsDir ?? "")}" placeholder="папка, внутри которой лежат папки проектов" ` +
@@ -53,20 +70,27 @@ export function openSettings(): void {
         `<button type="button" class="btn-dialog" data-act="pick-catalog" title="Выбрать каталог">Обзор…</button>` +
         `<button type="button" class="icon-btn" data-act="clear-catalog" title="Убрать каталог">${icons.close}</button>` +
         `</div>` +
+        `</div>` +
 
-        `<label class="dialog-label">Готовые подсветки</label>` +
+        `<div class="settings-section">` +
+        `<label class="dialog-label">Подсветка дерева</label>` +
+
+        `<div class="settings-sub">Готовые подсветки</div>` +
         `<div class="dialog-text">Известные имена файлов подсвечиваются автоматически: можно выключить, перекрасить и переписать сами имена (через «/» или запятую; «.md» можно опускать).</div>` +
         `<div class="presets-list" data-field="presets">${renderPresetRows()}</div>` +
 
-        `<label class="dialog-label">Слова-маркеры</label>` +
+        `<div class="settings-sub">Слова-маркеры</div>` +
         `<div class="dialog-text">Файлы и папки, в имени которых встречается слово, подсвечиваются выбранным цветом. Регистр не важен. Слова можно перечислять через «/» или запятую: «todo/fixme, wip» — три маркера одного цвета.</div>` +
         `<div class="markers-list" data-field="markers"></div>` +
         `<button type="button" class="btn-dialog" data-act="add">${icons.plus}<span>Добавить маркер</span></button>` +
+        `</div>` +
 
+        `<div class="settings-section">` +
         `<label class="dialog-label">Шаблоны фильтров</label>` +
         `<div class="dialog-text">Набор «допустимые папки + слова-маркеры». Применяется к любому проекту из меню фильтра (воронка в шапке дерева): в дереве остаются только файлы выбранных папок, а слова-маркеры подменяются на маркеры шаблона.</div>` +
         `<div class="tpl-list" data-field="templates"></div>` +
         `<button type="button" class="btn-dialog" data-act="add-tpl">${icons.plus}<span>Добавить шаблон</span></button>` +
+        `</div>` +
 
         `<div class="dialog-actions">` +
         `<button type="button" class="btn-dialog" data-act="cancel">Отмена</button>` +
@@ -76,10 +100,19 @@ export function openSettings(): void {
         `</div></div>`;
     document.getElementById("overlay-root")!.append(root);
     requestAnimationFrame(() => root!.classList.add("open"));
+    document.addEventListener("keydown", onEscKey);
 
     root.addEventListener("mousedown", (e) => {
         if (e.target === root) closeSettings();
     });
+    const themeSel = root.querySelector<HTMLSelectElement>('[data-field="theme"]');
+    if (themeSel) {
+        themeSel.value = themeDraft;
+        themeSel.addEventListener("change", () => {
+            themeDraft = themeSel.value as ThemeName;
+            applyTheme(themeDraft); // живой предпросмотр
+        });
+    }
     const dirInput = () =>
         root!.querySelector<HTMLInputElement>('[data-field="projects-dir"]')!;
     root.querySelector('[data-act="pick-catalog"]')?.addEventListener("click", () => {
@@ -152,10 +185,17 @@ export function openSettings(): void {
 
 export function closeSettings(): void {
     if (!root) return;
+    // откат живого предпросмотра темы (после «Готово» s.theme уже новая — no-op)
+    applyTheme(state.settings?.theme ?? "dark");
+    document.removeEventListener("keydown", onEscKey);
     const el = root;
     root = null; // закрываем ссылку сразу — таймер удалит сам элемент
     el.classList.remove("open");
     window.setTimeout(() => el.remove(), 120);
+}
+
+function onEscKey(e: KeyboardEvent): void {
+    if (e.key === "Escape") closeSettings();
 }
 
 /* ================= рендер черновиков ================= */
@@ -283,6 +323,9 @@ async function apply(): Promise<void> {
     if (!root) return;
     syncFromDom();
     const s = state.settings!;
+
+    // тема (предпросмотр уже применён — фиксируем в настройках)
+    s.theme = themeDraft;
 
     // шаблоны: валидация
     const names = tplDraft.map((t) => t.name.trim());
