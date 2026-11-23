@@ -24,6 +24,7 @@ ReaderMD v1.2 с переработкой UI в IDE-стиль (Go + Wails, Wind
 | Видение, сценарии, не-цели | `docs/product.md` |
 | Слои, данные, техрешения | `docs/architecture.md` |
 | Карты кода | `.agent/code/` (в `.gitignore`) |
+| История версий | `CHANGELOG.md` |
 
 ## Старт сессии
 
