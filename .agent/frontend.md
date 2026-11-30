@@ -32,10 +32,13 @@
   links.ts — resolveRel, isMarkdownPath; codeview.ts — просмотр не-md
   файлов: fileLang (карта расширение/имя → язык hljs + фолбэк по
   getLanguage) и renderCodeFile (подсветка ≤ 512 КБ, дальше plain).
-- `ui/viewer.ts` — openFile (md → рендер/toc; не-md → renderCodeFile +
-  decorate → .code-block с подписью языка и копированием; бинарные —
-  заглушка; дерево → крошки → история), decorate (copy-кнопки,
-  картинки), переходы по ссылкам, highlightQuery, jumpToLine.
+- `ui/viewer.ts` — openFile (md → рендер/toc; картинки → превью через
+  ReadFileBase64; svg → готовый вид + переключение на исходник,
+  renderSvgView/toggleSvgSource — исходник лениво; не-md →
+  renderCodeFile + decorate → .code-block с подписью языка и
+  копированием; бинарные — заглушка; дерево → крошки → история),
+  decorate (copy-кнопки, картинки), переходы по ссылкам, highlightQuery,
+  jumpToLine.
 - `ui/tree.ts` — renderTree по режиму (currentTree: treeAll в «Проводнике»,
   tree в MD), контекстное меню (через ui/ctxmenu.ts), pin-индикатор,
   newFileAtRoot.

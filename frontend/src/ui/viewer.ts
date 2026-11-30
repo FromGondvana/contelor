@@ -9,6 +9,7 @@ import { addTab } from "./tabs";
 import { setWordCount } from "./statusbar";
 import { toast } from "./toast";
 import { icons } from "./icons";
+import { escAttr } from "./util";
 import { renderBreadcrumb, updateNavButtons } from "./layout";
 import { fileTitle } from "../version";
 import { editorActive, exitEditor, syncTopbarActions } from "../editor/editor";
@@ -27,37 +28,68 @@ export interface OpenOpts {
     keepScroll?: boolean;
 }
 
-/** Открывает файл: md — рендер markdown, остальное (из «Проводника») —
- *  просмотр кода с подсветкой синтаксиса, без редактора. */
+/** Картинки (кроме svg — у него свой режим) открываются превью. */
+const IMAGE_EXT_RE = /\.(png|jpe?g|gif|webp|bmp|ico|avif)$/i;
+
+function isImagePath(path: string): boolean {
+    return IMAGE_EXT_RE.test(path);
+}
+
+function isSvgPath(path: string): boolean {
+    return /\.svg$/i.test(path);
+}
+
+/** Открывает файл: md — рендер markdown, картинки — превью, svg —
+ *  готовый вид с переключением на исходник, остальное (из «Проводника»)
+ *  — просмотр кода с подсветкой синтаксиса, без редактора. */
 export async function openFile(path: string, opts: OpenOpts = {}): Promise<void> {
     if (!state.root) return;
     // открыт редактор? закрываем (с подтверждением, если есть правки)
     if (editorActive() && !(await exitEditor({ rerender: false }))) return;
     const prevScroll = contentEl.scrollTop;
-    let fc: FileContent;
-    try {
-        fc = await go().ReadFile(state.root, path);
-    } catch (e) {
-        toast(errMsg(e));
-        return;
-    }
-    state.current = path;
-    addTab(path);
-    if (isMarkdownPath(path)) {
-        setWordCount(fc.content);
-        syncTopbarActions();
-        readerEl.innerHTML = renderMarkdown(fc.content);
-        decorate(path);
+    if (isImagePath(path) || isSvgPath(path)) {
+        try {
+            const b64 = await go().ReadFileBase64(state.root, path);
+            state.current = path;
+            addTab(path);
+            setWordCount("");
+            syncTopbarActions();
+            if (isSvgPath(path)) {
+                renderSvgView(b64);
+            } else {
+                readerEl.innerHTML =
+                    `<div class="image-view"><img src="data:${b64}" alt="${escAttr(fileName(path))}"></div>`;
+            }
+        } catch (e) {
+            toast(errMsg(e));
+            return;
+        }
     } else {
-        const binary = fc.content.includes("\u0000");
-        setWordCount(binary ? "" : fc.content);
-        syncTopbarActions();
-        if (binary) {
-            readerEl.innerHTML =
-                `<div class="reader-empty">${icons.file}<span>Двоичный файл — просмотр недоступен</span></div>`;
-        } else {
-            readerEl.innerHTML = renderCodeFile(path, fc.content);
+        let fc: FileContent;
+        try {
+            fc = await go().ReadFile(state.root, path);
+        } catch (e) {
+            toast(errMsg(e));
+            return;
+        }
+        state.current = path;
+        addTab(path);
+        if (isMarkdownPath(path)) {
+            setWordCount(fc.content);
+            syncTopbarActions();
+            readerEl.innerHTML = renderMarkdown(fc.content);
             decorate(path);
+        } else {
+            const binary = fc.content.includes("\u0000");
+            setWordCount(binary ? "" : fc.content);
+            syncTopbarActions();
+            if (binary) {
+                readerEl.innerHTML =
+                    `<div class="reader-empty">${icons.file}<span>Двоичный файл — просмотр недоступен</span></div>`;
+            } else {
+                readerEl.innerHTML = renderCodeFile(path, fc.content);
+                decorate(path);
+            }
         }
     }
     buildToc(readerEl);
@@ -175,12 +207,55 @@ export function decorateInto(container: HTMLElement, path: string): void {
 }
 
 /* --- клики внутри статьи: копирование кода и переходы по ссылкам --- */
+
+/** Просмотр svg: готовый вид (картинка) с переключением на исходник. */
+function renderSvgView(b64: string): void {
+    readerEl.innerHTML =
+        `<div class="image-view svg-view">` +
+        `<div class="svg-view-head"><button type="button" class="svg-toggle">Показать исходник</button></div>` +
+        `<div class="svg-render"><img src="data:${b64}" alt=""></div>` +
+        `</div>`;
+}
+
+/** Переключает svg: картинка ↔ исходник; исходник читается и
+ *  подсвечивается при первом показе. */
+async function toggleSvgSource(btn: HTMLButtonElement): Promise<void> {
+    const view = btn.closest(".svg-view");
+    if (!view || !state.root || !state.current) return;
+    const render = view.querySelector<HTMLElement>(".svg-render");
+    if (!render) return;
+    let source = view.querySelector<HTMLElement>(".svg-source");
+    if (!source) {
+        try {
+            const fc = await go().ReadFile(state.root, state.current);
+            source = document.createElement("div");
+            source.className = "svg-source hidden";
+            source.innerHTML = renderCodeFile(state.current, fc.content);
+            decorateInto(source, state.current);
+        } catch (e) {
+            toast(errMsg(e));
+            return;
+        }
+        view.append(source);
+    }
+    const toSource = !render.classList.contains("hidden");
+    render.classList.toggle("hidden", toSource);
+    source.classList.toggle("hidden", !toSource);
+    btn.textContent = toSource ? "Показать картинку" : "Показать исходник";
+}
+
 readerEl.addEventListener("click", (e) => {
     const target = e.target as HTMLElement;
 
     const copyBtn = target.closest<HTMLButtonElement>(".code-copy");
     if (copyBtn) {
         void handleCopyClick(copyBtn);
+        return;
+    }
+
+    const svgToggle = target.closest<HTMLButtonElement>(".svg-toggle");
+    if (svgToggle) {
+        void toggleSvgSource(svgToggle);
         return;
     }
 
