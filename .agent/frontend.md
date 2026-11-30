@@ -44,7 +44,8 @@
   tree в MD), контекстное меню (через ui/ctxmenu.ts), pin-индикатор,
   newFileAtRoot; newEntry — создание файлов любых типов и папок.
 - `ui/sidebar.ts` — switchSidebarTab: вкладки explorer|md (общий контейнер
-  view-files), board, open, workspace; рендер вью при переключении.
+  view-files), board, open, workspace; рендер вью при переключении; в
+  activity bar MD-проводник — первый вид (перед explorer).
 - `ui/board.ts` — вью «Доска»: board[state.root], клик открывает, unpin,
   отсутствующие файлы — приглушённо.
 - `ui/openview.ts` — вью «Открыть проект»: «Открыть папку…», «Частые»,

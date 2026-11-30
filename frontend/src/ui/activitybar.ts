@@ -8,10 +8,11 @@ import { refreshWorkspaceView } from "./workspace";
 import { openSettings } from "./settings";
 import { toggleTocPanel } from "./toc";
 
-/** Кнопки activity bar, представляющие виды сайдбара. */
+/** Кнопки activity bar, представляющие виды сайдбара (порядок = порядок
+ *  кнопок в панели; MD-проводник — первый, как основной вид продукта). */
 const VIEW_BTNS: { id: string; tab: SidebarTab; icon: string }[] = [
-    { id: "ab-explorer", tab: "explorer", icon: "panelLeft" },
     { id: "ab-md", tab: "md", icon: "file" },
+    { id: "ab-explorer", tab: "explorer", icon: "panelLeft" },
     { id: "ab-board", tab: "board", icon: "pin" },
     { id: "ab-open", tab: "open", icon: "folderOpen" },
     { id: "ab-workspace", tab: "workspace", icon: "layers" },
