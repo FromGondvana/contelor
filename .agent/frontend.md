@@ -18,7 +18,8 @@
 - `project.ts` — openProject (exitEditor перед сменой проекта, оба дерева
   Promise.all + восстановление + StartWatch + инкремент projectOpens;
   opts.navigate — переход по истории без записи в неё), projectBack/
-  Forward — назад/вперёд по истории проектов (Ctrl+Alt+←/→), firstFile,
+  Forward — назад/вперёд по истории проектов (Ctrl+Alt+←/→; без истории
+  в сессии «назад» берёт прошлый проект из недавних), firstFile,
   flattenFiles/flattenAll, reloadTrees, refreshAll.
 - `api.ts` — типизированный GoApp (window.go.main.App), rt() (рантайм),
   copyText, errMsg.

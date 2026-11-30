@@ -98,9 +98,19 @@ export async function openProject(
     return true;
 }
 
-/** Назад по истории проектов (Ctrl+Alt+←); недоступная папка откатывает шаг. */
+/** Назад по истории проектов (Ctrl+Alt+←); недоступная папка откатывает шаг.
+ *  Если сессионной истории ещё нет (проекты не переключали), «прошлый»
+ *  проект берётся из недавних: стек [прошлый, текущий] — «вперёд»
+ *  вернёт обратно. */
 export async function projectBack(): Promise<void> {
-    if (state.projectHistoryIdx <= 0) return;
+    if (state.projectHistoryIdx <= 0) {
+        const prev = (state.settings?.recentRoots ?? []).find(
+            (r) => r !== state.root,
+        );
+        if (!prev || !state.root) return;
+        state.projectHistory = [prev, state.root];
+        state.projectHistoryIdx = 1;
+    }
     state.projectHistoryIdx--;
     const ok = await openProject(
         state.projectHistory[state.projectHistoryIdx],
