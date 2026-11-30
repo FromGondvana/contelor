@@ -77,6 +77,7 @@ async function boot(): Promise<void> {
     setNavIcons();
     wireActivitybar();
     wireTreeToolbar();
+    wireTopbar();
     wireTabbar();
     syncTabbarToggles();
     void loadVersion().then(() => setVersionLabel(state.version));
@@ -134,10 +135,9 @@ async function boot(): Promise<void> {
     }
 }
 
-/* ================= таббар и кнопки над редактором ================= */
+/* ================= кнопки верхней полосы и таббара ================= */
 
-/** Тулбар над деревом: режимы проводника, вид отображения, сортировка,
- *  новый файл, фильтр. */
+/** Тулбар над деревом: вид отображения, сортировка, новый файл, фильтр. */
 function wireTreeToolbar(): void {
     const btn = (id: string): HTMLButtonElement =>
         document.getElementById(id) as HTMLButtonElement;
@@ -145,38 +145,52 @@ function wireTreeToolbar(): void {
     btn("btn-sort").addEventListener("click", () => void cycleSort());
     btn("btn-masks").addEventListener("click", openFilterMenu);
     btn("btn-viewmode").addEventListener("click", toggleTreeView);
-    for (const b of document.querySelectorAll<HTMLButtonElement>("#tree-modes .tree-mode")) {
+    btn("btn-sort").innerHTML = `${icons.sort}<span>Имя</span>`;
+    btn("btn-masks").innerHTML = `${icons.funnel}<span>Все файлы</span>`;
+    btn("btn-viewmode").innerHTML = icons.treeView;
+    syncViewModeButton();
+}
+
+/** Верхняя полоса: навигация и поиск, правка/сохранение/экспорт,
+ *  переключатель режимов проводника. */
+function wireTopbar(): void {
+    const btn = (id: string): HTMLButtonElement =>
+        document.getElementById(id) as HTMLButtonElement;
+    btn("btn-back").addEventListener("click", goBack);
+    btn("btn-fwd").addEventListener("click", goForward);
+    btn("btn-palette").addEventListener("click", openPalette);
+    btn("btn-search").addEventListener("click", openSearch);
+    btn("btn-edit").addEventListener("click", () => void toggleEdit());
+    btn("btn-save").addEventListener("click", () => {
+        if (editorActive()) void saveEditor();
+    });
+    btn("btn-export").addEventListener("click", () => void exportCurrent());
+    btn("btn-palette").innerHTML = icons.file;
+    btn("btn-search").innerHTML = icons.search;
+    btn("btn-save").innerHTML = icons.save;
+    for (const b of document.querySelectorAll<HTMLButtonElement>("#mode-switch .tree-mode")) {
         b.addEventListener("click", () =>
             void setExplorerMode(b.dataset.mode as ExplorerMode),
         );
     }
-    btn("btn-sort").innerHTML = `${icons.sort}<span>Имя</span>`;
-    btn("btn-masks").innerHTML = `${icons.funnel}<span>Все файлы</span>`;
-    btn("btn-viewmode").innerHTML = icons.treeView;
     syncTreeModes();
-    syncViewModeButton();
+    syncEditButton();
 }
 
 function wireTabbar(): void {
     const btn = (id: string): HTMLButtonElement =>
         document.getElementById(id) as HTMLButtonElement;
 
-    btn("btn-back").addEventListener("click", goBack);
-    btn("btn-fwd").addEventListener("click", goForward);
     btn("btn-open-folder").addEventListener("click", (e) => {
         openProjectMenu(e.clientX, e.clientY);
     });
-    btn("btn-palette").addEventListener("click", openPalette);
     btn("btn-split").addEventListener("click", toggleSplitPreview);
-    btn("btn-edit").addEventListener("click", () => void toggleEdit());
-    btn("btn-export").addEventListener("click", () => void exportCurrent());
     btn("btn-toc").addEventListener("click", toggleTocPanel);
 
-    btn("btn-palette").innerHTML = icons.file;
     btn("btn-split").innerHTML = icons.columns;
     const projectIcon = document.getElementById("project-icon");
     if (projectIcon) projectIcon.innerHTML = icons.folder;
-    syncEditButton();
+    syncTabbarToggles();
 }
 
 /** Активное состояние кнопки split-превью (.on + aria-pressed). */

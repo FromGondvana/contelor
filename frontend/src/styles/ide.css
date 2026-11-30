@@ -60,6 +60,45 @@
     height: 19px;
 }
 
+/* ---------- верхняя полоса управления ---------- */
+
+#topbar {
+    height: var(--topbar-h);
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 12px;
+    background: var(--bg-bar);
+    border-bottom: 1px solid var(--border);
+}
+
+.tb-sep {
+    width: 1px;
+    height: 20px;
+    background: var(--border);
+    margin: 0 4px;
+    flex: none;
+}
+
+.tb-spacer {
+    flex: 1;
+}
+
+/* переключатель режимов проводника */
+
+#mode-switch {
+    display: flex;
+    gap: 2px;
+    align-items: center;
+}
+
+#mode-switch .tree-mode {
+    flex: none;
+    height: 26px;
+    padding: 0 10px;
+}
+
 /* ---------- табы открытых файлов ---------- */
 
 #tabbar {

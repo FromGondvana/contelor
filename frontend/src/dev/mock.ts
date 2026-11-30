@@ -212,6 +212,19 @@ func main() {
   <path d="M7 12h10M12 7v10" stroke="#fff" stroke-width="2"/>
 </svg>
 `,
+        "db/items.json": `{
+    "sword": { "name": "Меч", "damage": 12, "price": 150 },
+    "shield": { "name": "Щит", "armor": 8, "price": 120 }
+}
+`,
+        "db/quests/README.md": `# Квесты базы данных
+
+Файл внутри папки \`db/\` — виден в режиме «Game DB».
+`,
+        "gamedata/spawns.md": `# Точки спавна
+
+Папка \`gamedata/\` — тоже папка базы данных.
+`,
         "LICENSE": `MIT License
 
 Демонстрационный файл-фикстура: текст без расширения — виден

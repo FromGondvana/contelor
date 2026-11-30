@@ -1,5 +1,6 @@
 import { explorerMode, saveSettings, state, treeView } from "../state";
 import type { ExplorerMode } from "../types";
+import { hasDbDirs } from "../filekind";
 import { icons } from "./icons";
 import { renderTree } from "./tree";
 import { updateTreeHeader } from "./masks";
@@ -38,11 +39,13 @@ export function toggleTreeView(): void {
     renderTree();
 }
 
-/** Подсветка активного режима в полосе режимов. */
+/** Подсветка активного режима и видимость Game DB (нет папок БД — скрыта). */
 export function syncTreeModes(): void {
     const cur = explorerMode();
-    for (const b of document.querySelectorAll<HTMLButtonElement>("#tree-modes .tree-mode")) {
+    const hasDb = !!state.treeAll && hasDbDirs(state.treeAll);
+    for (const b of document.querySelectorAll<HTMLButtonElement>("#mode-switch .tree-mode")) {
         b.classList.toggle("active", b.dataset.mode === cur);
+        if (b.dataset.mode === "gamedb") b.hidden = !hasDb;
     }
 }
 

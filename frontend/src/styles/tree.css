@@ -4,13 +4,7 @@
     padding: 8px 6px 24px;
 }
 
-/* ---------- полоса режимов проводника ---------- */
-
-#tree-modes {
-    display: flex;
-    gap: 2px;
-    padding: 8px 10px 0;
-}
+/* ---------- кнопки режимов проводника (в верхней полосе, .mode-switch) ---------- */
 
 .tree-mode {
     flex: 1;

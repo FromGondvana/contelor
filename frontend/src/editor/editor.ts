@@ -446,13 +446,18 @@ function headingLine(state: EditorState, lineNo: number, level: number): { from:
     return { from: line.from, to: line.to, insert: "#".repeat(level) + " " + stripped };
 }
 
-/** Синхронизирует кнопку «Редактировать» в топбаре. */
+/** Синхронизирует кнопки «Редактировать» и «Сохранить» в верхней полосе. */
 export function syncEditButton(): void {
     if (!btnEdit) return;
     btnEdit.classList.toggle("active", view !== null);
     btnEdit.innerHTML = view
         ? `${icons.close}<span>К просмотру</span>`
         : `${icons.pencil}<span>Редактировать</span>`;
+    const btnSave = document.getElementById("btn-save") as HTMLButtonElement | null;
+    if (btnSave) {
+        btnSave.disabled = !view || !dirty;
+        btnSave.title = "Сохранить (Ctrl+S)";
+    }
 }
 
 /** Активирует «Редактировать»/«Экспорт» только когда открыт md-файл. */

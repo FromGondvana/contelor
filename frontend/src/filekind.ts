@@ -75,11 +75,44 @@ const KINDS_BY_MODE: Record<"code" | "assets", ReadonlySet<FileKind>> = {
 
 /**
  * Дерево режима проводника: «full» — как есть, «code»/«assets» —
- * клиентский фильтр по классу файлов. Для «md» не применяется — там
- * дерево с масками загружается с бэкенда.
+ * клиентский фильтр по классу файлов, «gamedb» — только содержимое
+ * папок базы данных. Для «md» не применяется — там дерево с масками
+ * загружается с бэкенда.
  */
 export function filterTreeByMode(node: FileNode, mode: ExplorerMode): FileNode | null {
     if (mode === "full") return node;
+    if (mode === "gamedb") return filterTreeByDbDirs(node);
     const kinds = KINDS_BY_MODE[mode as "code" | "assets"];
     return kinds ? filterTreeByKinds(node, kinds) : null;
+}
+
+/** Типовые имена папок базы данных (сверяются в нижнем регистре). */
+const GAME_DB_DIRS = new Set(["database", "databases", "db", "data", "gamedata"]);
+
+/**
+ * Копия дерева: папки с типовыми именами БД — целиком с содержимым;
+ * остальные папки остаются, только если внутри глубже есть подходящие.
+ * Узлы не мутируются.
+ */
+function filterTreeByDbDirs(node: FileNode, inDb = false): FileNode | null {
+    if (inDb) return { ...node, children: node.children }; // внутри папки БД — всё
+    if (!node.isDir) return null;
+    const isDb = GAME_DB_DIRS.has(node.name.toLowerCase());
+    if (isDb) return { ...node, children: node.children };
+    const children: FileNode[] = [];
+    for (const c of node.children ?? []) {
+        const f = filterTreeByDbDirs(c, false);
+        if (f) children.push(f);
+    }
+    return children.length ? { ...node, children } : null;
+}
+
+/** Есть ли в дереве хоть одна папка с типовым именем БД. */
+export function hasDbDirs(node: FileNode): boolean {
+    if (!node.isDir) return false;
+    if (GAME_DB_DIRS.has(node.name.toLowerCase())) return true;
+    for (const c of node.children ?? []) {
+        if (hasDbDirs(c)) return true;
+    }
+    return false;
 }

@@ -12,7 +12,7 @@ export interface FileNode {
 export type SortMode = "name" | "name-desc" | "modified";
 
 /** Режим проводника: какие файлы показывает дерево. */
-export type ExplorerMode = "full" | "md" | "code" | "assets";
+export type ExplorerMode = "full" | "md" | "gamedb" | "code" | "assets";
 
 /** Вариант отображения дерева: классическое дерево или «папки». */
 export type TreeView = "tree" | "focus";

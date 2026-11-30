@@ -1,12 +1,15 @@
 > Зачем: карта фронтенда Contelor (vanilla TS без фреймворка, Vite).
-> Валидна для main на момент волны 11 (один проводник с режимами);
+> Валидна для main на момент волны 12 (верхняя полоса, режимы с Game DB);
 > обновлять при структурных изменениях.
 
 ## Карта модулей
 
 - `main.ts` — boot(): настройки, тема, zoom, wiring кнопок/клавиатуры/
   watch/drop, стартовый файл, открытие проекта; applyTheme, toggleSidebar;
-  refreshAfterChange — reloadTrees + перерисовка доски/open-вью.
+  refreshAfterChange — reloadTrees + перерисовка доски/open-вью;
+  wireTreeToolbar (только тулбар дерева) / wireTopbar (верхняя полоса:
+  навигация, поиск, правка/сохранение/экспорт, режимы) / wireTabbar
+  (сплит, оглавление, кнопка проекта в статусбаре).
 - `state.ts` — глобальный state (root, tree + treeAll, files + filesAll,
   fileSet + fileSetAll, current, история файлов и проектов); focusDir
   (папка в фокусе вида «папки»); explorerMode()/treeView() — режим
@@ -19,7 +22,9 @@
   досев новых пресетов; legacy-дефолтные маркеры → методологические).
 - `filekind.ts` — класс файла (md/код/ассет/прочее) по расширению/имени;
   filterTreeByMode — клиентский фильтр дерева всех файлов для режимов
-  «Код» и «Ассеты» (пустые папки отсекаются, узлы не мутируются).
+  «Game DB», «Код» и «Ассеты» (пустые папки отсекаются, узлы не
+  мутируются); gamedb — GAME_DB_DIRS (database/databases/db/data/
+  gamedata, любая глубина, папка БД показывается целиком) + hasDbDirs.
 - `project.ts` — openProject (exitEditor перед сменой проекта, оба дерева
   Promise.all + восстановление (включая focusDir) + StartWatch + инкремент
   projectOpens; syncTreeModes/syncViewModeButton для тулбара), projectBack/
@@ -37,7 +42,8 @@
 - `version.ts` — заголовок окна: baseTitle/fileTitle.
 - `editor/editor.ts` — CodeMirror 6: enter/exitEditor (с confirmUnsaved,
   guard: редактируются только md), saveEditor, dirty, тулбар TOOLBAR,
-  синхронизация строк ридер↔редактор.
+  синхронизация строк ридер↔редактор; syncEditButton — кнопки
+  «Редактировать» и «Сохранить» верхней полосы.
 - `markdown/render.ts` — renderMarkdown (markdown-it + DOMPurify +
   task-lists + hljs, data-line у блоков); slug.ts — кириллические якоря;
   links.ts — resolveRel, isMarkdownPath; codeview.ts — просмотр не-md
@@ -59,8 +65,9 @@
   newEntry — создание файлов любых типов и папок.
 - `ui/explorer.ts` — смена режима проводника (setExplorerMode), переключение
   варианта отображения (toggleTreeView), синхронизация полосы режимов
-  (syncTreeModes) и кнопки вида (syncViewModeButton); смена не перечитывает
-  деревья — фильтрация клиентская.
+  (syncTreeModes: селектор `#mode-switch`, кнопка Game DB скрыта, если в
+  дереве всех файлов нет папок БД) и кнопки вида (syncViewModeButton);
+  смена не перечитывает деревья — фильтрация клиентская.
 - `ui/sidebar.ts` — switchSidebarTab: вкладки explorer (единственный вид
   дерева; режимы — внутри) | board | open | workspace; рендер вью при
   переключении.
@@ -97,13 +104,15 @@
 - `ui/icons.ts` — inline SVG-иконки; logoSvg для приветствия.
 - `dev/mock.ts` — `?mock`: фейковый Wails-рантайм для браузера (LoadTree
   понимает `all`).
-- `styles/` — vars (тёмная/светлая темы), layout, ide, tree, sidebar
-  (доска + open-вью), viewer, editor, overlays, toc, toast.
+- `styles/` — vars (тёмная/светлая темы; --topbar-h), layout, ide
+  (topbar + mode-switch), tree, sidebar (доска + open-вью), viewer,
+  editor, overlays, toc, toast.
 
 ## Рецепты типовых изменений
 
-- Новая кнопка: элемент в frontend/index.html → wiring в main.ts
-  wireTopbar() → иконка из ui/icons.ts.
+- Новая кнопка: элемент в frontend/index.html → wiring в main.ts по
+  месту (wireTopbar — верхняя полоса, wireTreeToolbar — тулбар дерева,
+  wireTabbar — таббар/статусбар) → иконка из ui/icons.ts.
 - Новый сайдбар-вью: кнопка в activity bar + запись в VIEWS (ui/sidebar.ts)
   + вью-контейнер в index.html + рендер при переключении.
 - Новая горячая клавиша: wireKeyboard() в main.ts; учесть editorActive()
@@ -119,10 +128,12 @@
   элементы DOM брать напрямую getElementById на верхнем уровне, не через
   импорт соседнего модуля.
 - В activity bar один вид дерева — «Проводник» (explorer); режимы
-  полный/md/код/ассеты и вариант отображения — внутри вида, по проекту.
-- Маски/шаблоны/дефолтный фильтр действуют только в MD-режиме проводника
+  полный/md/gamedb/код/ассеты — переключателем в верхней полосе
+  (#mode-switch), вариант отображения — в тулбаре дерева; всё по проекту.
+- Маски/шаблоны/дефолтный фильтр действуют только в md-режиме проводника
   (воронка скрыта в остальных); state.tree — md с маской, state.treeAll —
-  все файлы (источник клиентских фильтров «Код»/«Ассеты» из filekind.ts).
+  все файлы (источник клиентских фильтров «Game DB»/«Код»/«Ассеты» из
+  filekind.ts).
 - `#content` — контейнер прокрутки ридера; `.editing` меняет раскладку
   (reader прячется, editor-root занимает всё).
 - body.style.zoom — глобальный зум; влияет на все размеры.

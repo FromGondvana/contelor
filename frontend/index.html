@@ -7,6 +7,24 @@
 </head>
 <body>
 <div id="app">
+    <header id="topbar">
+        <button id="btn-back" class="icon-btn" title="Назад (Alt+←)" disabled></button>
+        <button id="btn-fwd" class="icon-btn" title="Вперёд (Alt+→)" disabled></button>
+        <button id="btn-palette" class="icon-btn" title="Быстрый переход к файлу (Ctrl+P)"></button>
+        <button id="btn-search" class="icon-btn" title="Поиск по проекту (Ctrl+Shift+F)"></button>
+        <span class="tb-sep"></span>
+        <button id="btn-edit" class="tb-action" title="Редактировать (Ctrl+E)" disabled></button>
+        <button id="btn-save" class="icon-btn" title="Сохранить (Ctrl+S)" disabled></button>
+        <button id="btn-export" class="tb-action" title="Экспорт в HTML / PDF" disabled></button>
+        <span class="tb-spacer"></span>
+        <div id="mode-switch" title="Режим проводника: какие файлы показывать">
+            <button type="button" class="tree-mode" data-mode="full">Полный файл</button>
+            <button type="button" class="tree-mode" data-mode="md">Файлы md</button>
+            <button type="button" class="tree-mode" data-mode="gamedb" hidden>Game DB</button>
+            <button type="button" class="tree-mode" data-mode="code">Код</button>
+            <button type="button" class="tree-mode" data-mode="assets">Ассеты</button>
+        </div>
+    </header>
     <div id="workbench">
         <nav id="activitybar">
             <div class="ab-group">
@@ -24,12 +42,6 @@
         </nav>
         <aside id="sidebar" data-tab="md">
             <div id="view-files" class="side-view">
-                <div id="tree-modes" title="Режим проводника: какие файлы показывать">
-                    <button type="button" class="tree-mode" data-mode="full">Полный</button>
-                    <button type="button" class="tree-mode" data-mode="md">MD</button>
-                    <button type="button" class="tree-mode" data-mode="code">Код</button>
-                    <button type="button" class="tree-mode" data-mode="assets">Ассеты</button>
-                </div>
                 <div id="tree-toolbar">
                     <button id="btn-sort" class="tt-sort" title="Сортировка"></button>
                     <span class="tt-spacer"></span>
@@ -54,14 +66,7 @@
             <div id="tabbar" class="empty">
                 <div id="tabs"></div>
                 <div class="tabbar-actions">
-                    <button id="btn-back" class="icon-btn" title="Назад (Alt+←)" disabled></button>
-                    <button id="btn-fwd" class="icon-btn" title="Вперёд (Alt+→)" disabled></button>
-                    <span class="tb-sep"></span>
-                    <button id="btn-palette" class="icon-btn" title="Быстрый переход к файлу (Ctrl+P)"></button>
-                    <span class="tb-sep"></span>
                     <button id="btn-split" class="icon-btn" title="Превью рядом (Ctrl+Alt+V)" aria-pressed="false"></button>
-                    <button id="btn-edit" class="tb-action" title="Редактировать (Ctrl+E)" disabled></button>
-                    <button id="btn-export" class="tb-action" title="Экспорт в HTML / PDF" disabled></button>
                     <button id="btn-toc" class="icon-btn" title="Оглавление" aria-pressed="true"></button>
                 </div>
             </div>

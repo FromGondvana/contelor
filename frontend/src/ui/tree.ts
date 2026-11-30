@@ -26,6 +26,7 @@ const treeEl = document.getElementById("tree")!;
 const EMPTY_TEXT: Record<ExplorerMode, string> = {
     full: "В этой папке нет файлов",
     md: "В этой папке нет .md файлов",
+    gamedb: "В проекте нет папок базы данных (database, db, data, gamedata)",
     code: "В проекте нет файлов кода",
     assets: "В проекте нет ассетов",
 };
