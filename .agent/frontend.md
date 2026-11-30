@@ -11,12 +11,13 @@
   fileSet + fileSetAll, current, история); activeMask/activeTemplate/
   currentSort + treeOptsJson (md-режим) и explorerOptsJson (`{"all":true}`);
   board вместо favorites (boardFiles/isBoardPinned/toggleBoardPin);
-  saveSettings с дебаунсом 400 мс; onTreeRender listeners; миграции
+  saveSettings с дебаунсом 400 мс; onTreeRender listeners; projectLists
+  (частые/недавние корни — openview, projmenu); миграции
   настроек (sidebarTab files→md, projects→open; favorites→board;
   досев новых пресетов; legacy-дефолтные маркеры → методологические).
-- `project.ts` — openProject (оба дерева Promise.all + восстановление +
-  StartWatch + инкремент projectOpens), firstFile, flattenFiles/flattenAll,
-  reloadTrees, refreshAll.
+- `project.ts` — openProject (exitEditor перед сменой проекта, оба дерева
+  Promise.all + восстановление + StartWatch + инкремент projectOpens),
+  firstFile, flattenFiles/flattenAll, reloadTrees, refreshAll.
 - `api.ts` — типизированный GoApp (window.go.main.App), rt() (рантайм),
   copyText, errMsg.
 - `types.ts` — Settings (board, projectOpens, sidebarTab:
@@ -46,8 +47,11 @@
   view-files), board, open, workspace; рендер вью при переключении.
 - `ui/board.ts` — вью «Доска»: board[state.root], клик открывает, unpin,
   отсутствующие файлы — приглушённо.
-- `ui/openview.ts` — вью «Открыть проект»: «Открыть папку…», «Частые»
-  (projectOpens > 1, топ-5), «Недавние» (recentRoots).
+- `ui/openview.ts` — вью «Открыть проект»: «Открыть папку…», «Частые»,
+  «Недавние» (данные из projectLists в state.ts).
+- `ui/projmenu.ts` — меню быстрого переключения проектов: клик по кнопке
+  проекта в статусбаре → showCtxMenu (частые/недавние без текущего +
+  «Открыть папку…»).
 - `ui/tabs.ts` — файловые вкладки: renderTabs, cycleTab, закрытие
   крестиком/средним кликом; setTabOpener/setTabsEmptied для wiring;
   контекстное меню — «Закрыть все», «Закрыть все кроме этой»

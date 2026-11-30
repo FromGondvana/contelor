@@ -1,5 +1,5 @@
 import { openProject, pickAndOpenProject } from "../project";
-import { rootName, state } from "../state";
+import { projectLists, rootName, state } from "../state";
 import { icons } from "./icons";
 import { escAttr, escHtml } from "./util";
 
@@ -7,18 +7,9 @@ const panel = document.getElementById("open-panel")!;
 
 /** Рисует вью «Открыть проект»: кнопка открытия, частые и недавние проекты. */
 export function renderOpenView(): void {
-    const s = state.settings;
-    if (!s) return;
     const current = state.root;
-
-    // частые: топ по счётчику открытий (открытых больше одного раза)
-    const opens = Object.entries(s.projectOpens ?? {})
-        .filter(([, n]) => n > 1)
-        .sort((a, b) => b[1] - a[1] || rootName(a[0]).localeCompare(rootName(b[0]), "ru"))
-        .slice(0, 5)
-        .map(([root]) => root);
-    // недавние: всё, что не попало в частые
-    const recents = (s.recentRoots ?? []).filter((r) => !opens.includes(r));
+    // частые: топ по счётчику открытий, недавние — остальное (projectLists)
+    const { frequent: opens, recents } = projectLists();
 
     const row = (root: string, badge = ""): string =>
         `<div class="tree-row open-row${root === current ? " current" : ""}" data-root="${escAttr(root)}" title="${escAttr(root)}">` +

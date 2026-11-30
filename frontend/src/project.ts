@@ -8,7 +8,7 @@ import {
 } from "./state";
 import { toast } from "./ui/toast";
 import { updateTreeHeader } from "./ui/masks";
-import { syncTopbarActions } from "./editor/editor";
+import { editorActive, exitEditor, syncTopbarActions } from "./editor/editor";
 import { renderTree } from "./ui/tree";
 import { replaceTabs } from "./ui/tabs";
 import { refreshWorkspaceView } from "./ui/workspace";
@@ -38,6 +38,9 @@ export async function pickAndOpenProject(): Promise<void> {
 
 /** Загружает деревья проекта, восстанавливает состояние, открывает файл. */
 export async function openProject(root: string, openRel?: string): Promise<boolean> {
+    // активный редактор закрываем заранее: с сохранением правок, если они
+    // есть; отмена в диалоге — остаёмся в текущем проекте
+    if (editorActive() && !(await exitEditor({ rerender: false }))) return false;
     let tree: FileNode;
     let treeAll: FileNode;
     try {

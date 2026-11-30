@@ -155,6 +155,19 @@ export function rootName(p: string): string {
     return i >= 0 ? norm.slice(i + 1) : norm;
 }
 
+/** Частые (по счётчику открытий, топ-5) и недавние корни — для вью
+ *  «Открыть проект» и меню быстрого переключения. */
+export function projectLists(): { frequent: string[]; recents: string[] } {
+    const s = state.settings;
+    const frequent = Object.entries(s?.projectOpens ?? {})
+        .filter(([, n]) => n > 1)
+        .sort((a, b) => b[1] - a[1] || rootName(a[0]).localeCompare(rootName(b[0]), "ru"))
+        .slice(0, 5)
+        .map(([root]) => root);
+    const recents = (s?.recentRoots ?? []).filter((r) => !frequent.includes(r));
+    return { frequent, recents };
+}
+
 let saveTimer: number | undefined;
 
 /** Отложенное сохранение настроек. */

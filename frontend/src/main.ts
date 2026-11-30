@@ -52,7 +52,8 @@ import { cycleTab, renderTabs, setTabOpener, setTabsEmptied } from "./ui/tabs";
 import { schedulePreview, syncSplitVisibility } from "./ui/preview";
 import { refreshWorkspaceView } from "./ui/workspace";
 import { setVersionLabel, setWordCount } from "./ui/statusbar";
-import { openProject, pickAndOpenProject, refreshAll, reloadTrees } from "./project";
+import { openProject, refreshAll, reloadTrees } from "./project";
+import { openProjectMenu } from "./ui/projmenu";
 import { renderBoard } from "./ui/board";
 
 async function boot(): Promise<void> {
@@ -150,7 +151,9 @@ function wireTabbar(): void {
 
     btn("btn-back").addEventListener("click", goBack);
     btn("btn-fwd").addEventListener("click", goForward);
-    btn("btn-open-folder").addEventListener("click", () => void pickAndOpenProject());
+    btn("btn-open-folder").addEventListener("click", (e) => {
+        openProjectMenu(e.clientX, e.clientY);
+    });
     btn("btn-palette").addEventListener("click", openPalette);
     btn("btn-split").addEventListener("click", toggleSplitPreview);
     btn("btn-edit").addEventListener("click", () => void toggleEdit());
