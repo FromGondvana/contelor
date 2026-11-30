@@ -42,11 +42,9 @@ func (a *App) WriteFile(root, rel, content string) error {
 	return nil
 }
 
-// CreateFile создаёт новый .md файл с шаблоном заголовка.
+// CreateFile создаёт новый файл: md — с шаблоном заголовка,
+// остальные — пустые.
 func (a *App) CreateFile(root, rel string) error {
-	if !isMarkdown(rel) {
-		return fmt.Errorf("можно создавать только .md файлы: %s", rel)
-	}
 	p := absPath(root, rel)
 	if _, err := os.Stat(p); err == nil {
 		return fmt.Errorf("файл уже существует: %s", rel)
@@ -54,12 +52,14 @@ func (a *App) CreateFile(root, rel string) error {
 	if len(filepath.Base(rel)) > maxEditNameLen {
 		return fmt.Errorf("слишком длинное имя")
 	}
-	title := strings.TrimSuffix(filepath.Base(rel), filepath.Ext(rel))
 	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 		return err
 	}
-	tpl := "# " + title + "\n\n"
-	return os.WriteFile(p, []byte(tpl), 0o644)
+	if isMarkdown(rel) {
+		title := strings.TrimSuffix(filepath.Base(rel), filepath.Ext(rel))
+		return os.WriteFile(p, []byte("# "+title+"\n\n"), 0o644)
+	}
+	return os.WriteFile(p, nil, 0o644)
 }
 
 // CreateFolder создаёт папку внутри проекта.

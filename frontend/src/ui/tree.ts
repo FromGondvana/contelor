@@ -184,10 +184,6 @@ async function newEntry(root: string, path: string, isFile: boolean): Promise<vo
     if (!name) return;
     const rel = dirPrefix + name;
     if (isFile) {
-        if (!/\.markdown?$/i.test(name)) {
-            toast("Файл должен иметь расширение .md", "info");
-            return;
-        }
         await go().CreateFile(root, rel);
         await refreshAll();
         ensureExpanded(rel);

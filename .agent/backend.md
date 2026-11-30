@@ -17,8 +17,9 @@
 - `mask.go` — `matchGlob`: правило без «/» = имя на любой глубине, с «/» =
   путь от корня, `**` = любое число сегментов.
 - `files.go` — ReadFile, ReadFileBase64 (картинки → data-URI, лимит 16 МБ).
-- `edit.go` — WriteFile (tmp+rename, атомарно), CreateFile/CreateFolder/
-  RenameEntry/DeleteEntry.
+- `edit.go` — WriteFile (tmp+rename, атомарно), CreateFile (любые
+  расширения: md — с шаблоном-заголовком, остальные — пустые)/
+  CreateFolder/RenameEntry/DeleteEntry.
 - `search.go` — SearchAll (по содержимому), SearchFiles (по именам).
 - `replace.go` — ReplaceInFiles (опция учёта регистра).
 - `watch.go` — fsnotify → событие «fs:changed» во фронт.

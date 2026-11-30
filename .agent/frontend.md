@@ -41,7 +41,7 @@
   jumpToLine.
 - `ui/tree.ts` — renderTree по режиму (currentTree: treeAll в «Проводнике»,
   tree в MD), контекстное меню (через ui/ctxmenu.ts), pin-индикатор,
-  newFileAtRoot.
+  newFileAtRoot; newEntry — создание файлов любых типов и папок.
 - `ui/sidebar.ts` — switchSidebarTab: вкладки explorer|md (общий контейнер
   view-files), board, open, workspace; рендер вью при переключении.
 - `ui/board.ts` — вью «Доска»: board[state.root], клик открывает, unpin,

@@ -455,7 +455,9 @@ const app = {
     },
 
     CreateFile: async (root: string, rel: string): Promise<void> => {
-        sourcesFor(root)[normRel(rel)] = `# ${rel.split("/").pop()}\n\n`;
+        // md — с шаблоном заголовка, остальные — пустые (как в edit.go)
+        const tpl = /\.markdown?$/i.test(rel) ? `# ${rel.split("/").pop()}\n\n` : "";
+        sourcesFor(root)[normRel(rel)] = tpl;
         emit("fs:changed");
     },
 
