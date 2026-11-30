@@ -37,7 +37,7 @@
   заглушка; дерево → крошки → история), decorate (copy-кнопки,
   картинки), переходы по ссылкам, highlightQuery, jumpToLine.
 - `ui/tree.ts` — renderTree по режиму (currentTree: treeAll в «Проводнике»,
-  tree в MD), контекстное меню (Закрепить на доске), pin-индикатор,
+  tree в MD), контекстное меню (через ui/ctxmenu.ts), pin-индикатор,
   newFileAtRoot.
 - `ui/sidebar.ts` — switchSidebarTab: вкладки explorer|md (общий контейнер
   view-files), board, open, workspace; рендер вью при переключении.
@@ -45,6 +45,13 @@
   отсутствующие файлы — приглушённо.
 - `ui/openview.ts` — вью «Открыть проект»: «Открыть папку…», «Частые»
   (projectOpens > 1, топ-5), «Недавние» (recentRoots).
+- `ui/tabs.ts` — файловые вкладки: renderTabs, cycleTab, закрытие
+  крестиком/средним кликом; setTabOpener/setTabsEmptied для wiring;
+  контекстное меню — «Закрыть все», «Закрыть все кроме этой»
+  (closeAllTabs/closeOtherTabs).
+- `ui/ctxmenu.ts` — общее контекстное меню: showCtxMenu (список CtxItem →
+  #overlay-root), закрытие кликом мимо/Escape; используется деревом и
+  вкладками.
 - `ui/workspace.ts` — панель «Рабочее пространство»: очередь/вопросы/идеи
   из docs/backlog.md + архив из .agent/archive/ (read-only); клик
   открывает файл волны.

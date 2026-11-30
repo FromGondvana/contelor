@@ -1,6 +1,8 @@
 import { saveSettings, state } from "../state";
 import { editorActive, editorDirty, editorPath, exitEditor } from "../editor/editor";
 import { fileName } from "../markdown/links";
+import { icons } from "./icons";
+import { showCtxMenu } from "./ctxmenu";
 import { escHtml } from "./util";
 
 const tabsEl = document.getElementById("tabs")!;
@@ -98,4 +100,38 @@ export function cycleTab(delta: number): void {
     const next =
         state.openTabs[(idx + delta + state.openTabs.length) % state.openTabs.length];
     if (next && next !== state.current) onOpen(next);
+}
+
+/* ================= контекстное меню вкладок ================= */
+
+tabsEl.addEventListener("contextmenu", (e) => {
+    const tab = (e.target as HTMLElement).closest<HTMLElement>(".tab");
+    if (!tab) return;
+    e.preventDefault();
+    const path = tab.dataset.path ?? "";
+    showCtxMenu(e.clientX, e.clientY, [
+        { id: "close-others", icon: icons.close, label: "Закрыть все кроме этой" },
+        { id: "close-all", icon: icons.close, label: "Закрыть все вкладки" },
+    ], (id) => {
+        if (id === "close-all") void closeAllTabs();
+        else void closeOtherTabs(path);
+    });
+});
+
+/** Закрывает все вкладки; несохранённая активная — через диалог сохранения. */
+export async function closeAllTabs(): Promise<void> {
+    for (const p of [...state.openTabs]) {
+        const n = state.openTabs.length;
+        await closeTab(p);
+        if (state.openTabs.length === n) return; // отмена в диалоге сохранения
+    }
+}
+
+/** Закрывает все вкладки, кроме указанной; она становится активной. */
+export async function closeOtherTabs(path: string): Promise<void> {
+    if (!state.openTabs.includes(path)) return;
+    for (const p of [...state.openTabs]) {
+        if (p !== path) await closeTab(p);
+    }
+    if (state.current !== path) onOpen(path);
 }

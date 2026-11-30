@@ -11,6 +11,7 @@ import { openFile } from "./viewer";
 import { renderBoard } from "./board";
 import { icons } from "./icons";
 import { cssEscape, escAttr, escHtml } from "./util";
+import { showCtxMenu, type CtxItem } from "./ctxmenu";
 import { askConfirm, askName } from "./ask";
 import { toast } from "./toast";
 import { refreshAll } from "../project";
@@ -84,23 +85,14 @@ treeEl.addEventListener("click", (e) => {
 
 /* ================= контекстное меню ================= */
 
-let menuEl: HTMLDivElement | null = null;
-
 treeEl.addEventListener("contextmenu", (e) => {
     const row = (e.target as HTMLElement).closest<HTMLElement>(".tree-row");
     if (!row || !state.root) return;
     e.preventDefault();
     const path = row.dataset.path ?? "";
     const isDir = row.dataset.dir === "1";
-    showMenu(e.clientX, e.clientY, path, isDir);
-});
-
-function showMenu(x: number, y: number, path: string, isDir: boolean): void {
-    closeMenu();
-    menuEl = document.createElement("div");
-    menuEl.className = "ctx-menu";
     const pin = !isDir && isBoardPinned(path);
-    const items: { id: string; icon: string; label: string; danger?: boolean; sep?: boolean }[] = [];
+    const items: CtxItem[] = [];
     if (isDir) {
         items.push(
             { id: "newfile", icon: icons.filePlus, label: "Новый файл" },
@@ -122,38 +114,9 @@ function showMenu(x: number, y: number, path: string, isDir: boolean): void {
         { id: "rename", icon: icons.pencil, label: "Переименовать" },
         { id: "delete", icon: icons.trash, label: "Удалить", danger: true },
     );
-    for (const it of items) {
-        if (it.sep) {
-            const sep = document.createElement("div");
-            sep.className = "ctx-sep";
-            menuEl!.append(sep);
-            continue;
-        }
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = `ctx-item${it.danger ? " danger" : ""}`;
-        btn.innerHTML = `${it.icon}<span>${escHtml(it.label)}</span>`;
-        btn.addEventListener("click", () => {
-            closeMenu();
-            void handleMenu(it.id, path, isDir);
-        });
-        menuEl!.append(btn);
-    }
-    document.getElementById("overlay-root")!.append(menuEl!);
-    const r = menuEl!.getBoundingClientRect();
-    menuEl!.style.left = `${Math.min(x, window.innerWidth - r.width - 8)}px`;
-    menuEl!.style.top = `${Math.min(y, window.innerHeight - r.height - 8)}px`;
-}
-
-function closeMenu(): void {
-    menuEl?.remove();
-    menuEl = null;
-}
-document.addEventListener("mousedown", (e) => {
-    if (menuEl && !menuEl.contains(e.target as Node)) closeMenu();
-});
-document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") closeMenu();
+    showCtxMenu(e.clientX, e.clientY, items, (id) => {
+        void handleMenu(id, path, isDir);
+    });
 });
 
 async function handleMenu(id: string, path: string, isDir: boolean): Promise<void> {
