@@ -10,7 +10,6 @@
     <div id="workbench">
         <nav id="activitybar">
             <div class="ab-group">
-                <button id="ab-md" class="ab-btn" title="MD-проводник (Ctrl+B)"></button>
                 <button id="ab-explorer" class="ab-btn" title="Проводник (Ctrl+B)" aria-pressed="true"></button>
                 <button id="ab-board" class="ab-btn" title="Доска — закреплённые файлы проекта"></button>
                 <button id="ab-search" class="ab-btn" title="Поиск по проекту (Ctrl+Shift+F)"></button>
@@ -25,9 +24,16 @@
         </nav>
         <aside id="sidebar" data-tab="md">
             <div id="view-files" class="side-view">
+                <div id="tree-modes" title="Режим проводника: какие файлы показывать">
+                    <button type="button" class="tree-mode" data-mode="full">Полный</button>
+                    <button type="button" class="tree-mode" data-mode="md">MD</button>
+                    <button type="button" class="tree-mode" data-mode="code">Код</button>
+                    <button type="button" class="tree-mode" data-mode="assets">Ассеты</button>
+                </div>
                 <div id="tree-toolbar">
                     <button id="btn-sort" class="tt-sort" title="Сортировка"></button>
                     <span class="tt-spacer"></span>
+                    <button id="btn-viewmode" class="icon-btn" title="Вид отображения: дерево или «папки»" aria-pressed="false"></button>
                     <button id="btn-newfile" class="icon-btn" title="Новый файл (в корне проекта)"></button>
                     <button id="btn-masks" class="tt-mask" title="Фильтр файлов"></button>
                 </div>

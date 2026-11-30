@@ -4,6 +4,7 @@ import {
     defaultSettings,
     HIGHLIGHT_PRESETS,
     LEGACY_DEFAULT_MARKERS,
+    type ExplorerMode,
     type FileNode,
     type FilterTemplate,
     type MarkerRule,
@@ -11,6 +12,7 @@ import {
     type Settings,
     type SidebarTab,
     type SortMode,
+    type TreeView,
 } from "./types";
 
 export interface HistoryEntry {
@@ -36,13 +38,15 @@ export const state = {
     /** открытые табы (пути); активный — state.current */
     openTabs: [] as string[],
     expanded: new Set<string>(),
+    /** папка в фокусе вида «папки» ("" — обзор: только папки) */
+    focusDir: "",
     history: [] as HistoryEntry[],
     historyIdx: -1,
     /** история проектов (корни) — назад/вперёд по Ctrl+Alt+←/→ */
     projectHistory: [] as string[],
     projectHistoryIdx: -1,
     /** активная вкладка сайдбара */
-    sidebarTab: "md" as SidebarTab,
+    sidebarTab: "explorer" as SidebarTab,
 };
 
 /* ================= маски, шаблоны и сортировка ================= */
@@ -65,14 +69,24 @@ export function activeTemplate(): FilterTemplate | null {
     return (s.templates ?? []).find((t) => t.name === name) ?? null;
 }
 
-/** Сортировка: в «Проводнике» — из sorts; иначе маска, затем sorts. */
+/** Режим проводника проекта (по умолчанию — md). */
+export function explorerMode(): ExplorerMode {
+    const s = state.settings;
+    return (s && state.root ? s.explorerMode[state.root] : undefined) ?? "md";
+}
+
+/** Вариант отображения дерева проекта (по умолчанию — классическое дерево). */
+export function treeView(): TreeView {
+    const s = state.settings;
+    return (s && state.root ? s.treeView[state.root] : undefined) ?? "tree";
+}
+
+/** Сортировка: в md-режиме — из маски, затем sorts; в остальных — sorts. */
 export function currentSort(): SortMode {
-    if (state.sidebarTab === "explorer") {
-        const s = state.settings;
-        return (s && state.root ? s.sorts[state.root] : undefined) ?? "name";
+    if (explorerMode() === "md") {
+        const m = activeMask();
+        if (m) return m.sort || "name";
     }
-    const m = activeMask();
-    if (m) return m.sort || "name";
     const s = state.settings;
     return (s && state.root ? s.sorts[state.root] : undefined) ?? "name";
 }
@@ -254,10 +268,11 @@ export async function loadSettings(): Promise<Settings> {
         if (s.markersSeeded && sameMarkers(s.markers, LEGACY_DEFAULT_MARKERS)) {
             s.markers = DEFAULT_MARKERS.map((m) => ({ ...m }));
         }
-        // миграция: вкладка «files» стала «MD-проводником», «projects» — вью «Открыть проект»
-        const tabMap: Record<string, SidebarTab> = { files: "md", projects: "open" };
-        const tabs: SidebarTab[] = ["explorer", "md", "board", "open", "workspace"];
-        if (!tabs.includes(s.sidebarTab)) s.sidebarTab = tabMap[s.sidebarTab as string] ?? "md";
+        // миграция: вкладка «files» и отдельный «md» стали одним «Проводником»
+        // (режимы внутри вида), «projects» — вью «Открыть проект»
+        const tabMap: Record<string, SidebarTab> = { files: "explorer", md: "explorer", projects: "open" };
+        const tabs: SidebarTab[] = ["explorer", "board", "open", "workspace"];
+        if (!tabs.includes(s.sidebarTab)) s.sidebarTab = tabMap[s.sidebarTab as string] ?? "explorer";
         return s;
     } catch {
         return defaultSettings();

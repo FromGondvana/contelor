@@ -11,8 +11,14 @@ export interface FileNode {
 /** Режим сортировки дерева. */
 export type SortMode = "name" | "name-desc" | "modified";
 
+/** Режим проводника: какие файлы показывает дерево. */
+export type ExplorerMode = "full" | "md" | "code" | "assets";
+
+/** Вариант отображения дерева: классическое дерево или «папки». */
+export type TreeView = "tree" | "focus";
+
 /** Активный вид сайдбара (activity bar). */
-export type SidebarTab = "explorer" | "md" | "board" | "open" | "workspace";
+export type SidebarTab = "explorer" | "board" | "open" | "workspace";
 
 /**
  * Именованная маска: glob-правила фильтрации дерева.
@@ -205,6 +211,12 @@ export interface Settings {
     activeTemplate: Record<string, string>;
     /** проект → счётчик открытий (для секции «Частые» во вью «Открыть проект») */
     projectOpens: Record<string, number>;
+    /** проект → режим проводника (какие файлы показывает дерево) */
+    explorerMode: Record<string, ExplorerMode>;
+    /** проект → вариант отображения дерева (классическое дерево или «папки») */
+    treeView: Record<string, TreeView>;
+    /** проект → папка в фокусе вида «папки» ("" — обзор: только папки) */
+    focusDir: Record<string, string>;
     /** стартовый набор маркеров уже добавлен (не сеять повторно) */
     markersSeeded?: boolean;
     /** активная вкладка сайдбара */
@@ -231,6 +243,9 @@ export function defaultSettings(): Settings {
         sorts: {},
         board: {},
         projectOpens: {},
+        explorerMode: {},
+        treeView: {},
+        focusDir: {},
         useDefaultFilter: {},
         markers: DEFAULT_MARKERS.map((m) => ({ ...m })),
         presets: Object.fromEntries(
@@ -238,7 +253,7 @@ export function defaultSettings(): Settings {
         ),
         templates: [],
         activeTemplate: {},
-        sidebarTab: "md",
+        sidebarTab: "explorer",
         sidebarWidth: 280,
         sidebarHidden: false,
         tocHidden: false,

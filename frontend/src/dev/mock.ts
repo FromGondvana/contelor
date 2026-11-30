@@ -53,7 +53,7 @@ const allProjects: Record<string, Record<string, string>> = {
 - [docs/guide.md](docs/guide.md) — полный тур по возможностям
 - [docs/deep/nested.md](docs/deep/nested.md) — вложенный файл
 - [AGENTS.md](AGENTS.md) — правила для агентов
-- \`main.go\`, \`package.json\` — код, видимый только в «Проводнике»
+- \`main.go\`, \`package.json\` — код, видимый в режимах «Полный» и «Код»
 
 ## Быстрый старт
 
@@ -72,7 +72,7 @@ Contelor — IDE-подобная панель контекста для аге�
 
 ## Чтение
 
-- **Дерево файлов** — слева, режимы «Проводник» и «MD-проводник», плюс «Доска» с закреплёнными файлами
+- **Дерево файлов** — слева, режимы «Полный / MD / Код / Ассеты», плюс «Доска» с закреплёнными файлами
 - **Оглавление** — справа, строится по заголовкам h1–h4
 - **История** — Alt+← / Alt+→, как в браузере
 
@@ -196,7 +196,7 @@ applyTheme(settings.theme);
 import "fmt"
 
 func main() {
-    fmt.Println("demo-project: код виден в «Проводнике», редактируется только md")
+    fmt.Println("demo-project: код виден в режимах «Полный» и «Код», редактируется только md")
 }
 `,
         "package.json": `{
@@ -206,6 +206,16 @@ func main() {
     "build": "vite build"
   }
 }
+`,
+        "assets/logo.svg": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <circle cx="12" cy="12" r="10" fill="#2F6FEB"/>
+  <path d="M7 12h10M12 7v10" stroke="#fff" stroke-width="2"/>
+</svg>
+`,
+        "LICENSE": `MIT License
+
+Демонстрационный файл-фикстура: текст без расширения — виден
+в режиме «Полный», в режимах «Код» и «Ассеты» не показывается.
 `,
     },
     "C:\\my-projects\\blog": {

@@ -1,5 +1,5 @@
 import { errMsg } from "../api";
-import { activeMask, activeTemplate, saveSettings, state } from "../state";
+import { activeMask, activeTemplate, currentSort, explorerMode, saveSettings, state } from "../state";
 import type { FileNode, Mask, SortMode } from "../types";
 import { icons } from "./icons";
 import { escAttr, escHtml } from "./util";
@@ -18,8 +18,8 @@ export async function cycleSort(): Promise<void> {
     if (!state.root) return;
     const order: SortMode[] = ["name", "name-desc", "modified"];
     const s = state.settings!;
-    // в «Проводнике» и без маски — правим общую сортировку проекта
-    if (state.sidebarTab === "explorer" || !activeMask()) {
+    // в md-режиме с активной маской правим маску; иначе — общую сортировку проекта
+    if (explorerMode() !== "md" || !activeMask()) {
         const cur = s.sorts[state.root] ?? "name";
         s.sorts[state.root] = order[(order.indexOf(cur) + 1) % order.length] as SortMode;
         saveSettings();
@@ -42,11 +42,11 @@ export async function cycleSort(): Promise<void> {
 export function updateTreeHeader(): void {
     const btnSort = document.getElementById("btn-sort")!;
     const btnMask = document.getElementById("btn-masks")!;
-    // в «Проводнике» масок нет — воронка скрыта
-    btnMask.style.display = state.sidebarTab === "explorer" ? "none" : "";
+    // маски — понятие md-режима проводника, в остальных режимах воронка скрыта
+    btnMask.style.display = explorerMode() === "md" ? "" : "none";
     const m = activeMask();
     const tpl = activeTemplate();
-    const sortLabel = SORT_LABELS[(currentSortSafe()) as SortMode];
+    const sortLabel = SORT_LABELS[currentSort()];
     btnSort.innerHTML = `${icons.sort}<span>${sortLabel}</span>`;
     btnSort.title = `Сортировка: ${sortLabel.toLowerCase()}`;
     const s = state.settings;
@@ -193,13 +193,6 @@ document.addEventListener("mousedown", (e) => {
 document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") closeFilterMenu();
 });
-
-function currentSortSafe(): string {
-    const m = activeMask();
-    if (m) return m.sort || "name";
-    const s = state.settings;
-    return (s && state.root ? s.sorts[state.root] : undefined) ?? "name";
-}
 
 async function refreshTree(): Promise<void> {
     if (!state.root) return;

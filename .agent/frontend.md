@@ -1,6 +1,6 @@
 > Зачем: карта фронтенда Contelor (vanilla TS без фреймворка, Vite).
-> Валидна для main на момент волны 7 (подсветка); обновлять при
-> структурных изменениях.
+> Валидна для main на момент волны 11 (один проводник с режимами);
+> обновлять при структурных изменениях.
 
 ## Карта модулей
 
@@ -8,23 +8,30 @@
   watch/drop, стартовый файл, открытие проекта; applyTheme, toggleSidebar;
   refreshAfterChange — reloadTrees + перерисовка доски/open-вью.
 - `state.ts` — глобальный state (root, tree + treeAll, files + filesAll,
-  fileSet + fileSetAll, current, история файлов и проектов); activeMask/activeTemplate/
+  fileSet + fileSetAll, current, история файлов и проектов); focusDir
+  (папка в фокусе вида «папки»); explorerMode()/treeView() — режим
+  проводника и вариант отображения по проекту; activeMask/activeTemplate/
   currentSort + treeOptsJson (md-режим) и explorerOptsJson (`{"all":true}`);
   board вместо favorites (boardFiles/isBoardPinned/toggleBoardPin);
   saveSettings с дебаунсом 400 мс; onTreeRender listeners; projectLists
   (частые/недавние корни — openview, projmenu); миграции
-  настроек (sidebarTab files→md, projects→open; favorites→board;
+  настроек (вкладки files/md → explorer, projects → open; favorites→board;
   досев новых пресетов; legacy-дефолтные маркеры → методологические).
+- `filekind.ts` — класс файла (md/код/ассет/прочее) по расширению/имени;
+  filterTreeByMode — клиентский фильтр дерева всех файлов для режимов
+  «Код» и «Ассеты» (пустые папки отсекаются, узлы не мутируются).
 - `project.ts` — openProject (exitEditor перед сменой проекта, оба дерева
-  Promise.all + восстановление + StartWatch + инкремент projectOpens;
-  opts.navigate — переход по истории без записи в неё), projectBack/
+  Promise.all + восстановление (включая focusDir) + StartWatch + инкремент
+  projectOpens; syncTreeModes/syncViewModeButton для тулбара), projectBack/
   Forward — назад/вперёд по истории проектов (Ctrl+Alt+←/→; без истории
   в сессии «назад» берёт прошлый проект из недавних), firstFile,
-  flattenFiles/flattenAll, reloadTrees, refreshAll.
+  flatten (экспортируется)/flattenFiles/flattenAll, reloadTrees, refreshAll.
 - `api.ts` — типизированный GoApp (window.go.main.App), rt() (рантайм),
   copyText, errMsg.
 - `types.ts` — Settings (board, projectOpens, sidebarTab:
-  explorer|md|board|open|workspace), FileNode, Mask, FilterTemplate,
+  explorer|board|open|workspace, explorerMode/treeView/focusDir по
+  проекту), ExplorerMode (full|md|code|assets), TreeView (tree|focus),
+  FileNode, Mask, FilterTemplate,
   HIGHLIGHT_PRESETS + DEFAULT_MARKERS (имена методологии md-слоя) и
   LEGACY_DEFAULT_MARKERS (для миграции настроек).
 - `version.ts` — заголовок окна: baseTitle/fileTitle.
@@ -43,12 +50,20 @@
   копированием; бинарные — заглушка; дерево → крошки → история),
   decorate (copy-кнопки, картинки), переходы по ссылкам, highlightQuery,
   jumpToLine.
-- `ui/tree.ts` — renderTree по режиму (currentTree: treeAll в «Проводнике»,
-  tree в MD), контекстное меню (через ui/ctxmenu.ts), pin-индикатор,
-  newFileAtRoot; newEntry — создание файлов любых типов и папок.
-- `ui/sidebar.ts` — switchSidebarTab: вкладки explorer|md (общий контейнер
-  view-files), board, open, workspace; рендер вью при переключении; в
-  activity bar MD-проводник — первый вид (перед explorer).
+- `ui/tree.ts` — renderTree по варианту отображения: классическое дерево
+  или вид «папки» (фокус: шапка с именем папки — клик вверх, содержимое,
+  папки-соседи полупрозрачным .dim, фокус валидируется по treeAll);
+  currentTree по режиму проводника (md — tree с масками, full — treeAll,
+  code/assets — filterTreeByMode), currentModeFiles (палитра/проверки),
+  контекстное меню (через ui/ctxmenu.ts), pin-индикатор, newFileAtRoot;
+  newEntry — создание файлов любых типов и папок.
+- `ui/explorer.ts` — смена режима проводника (setExplorerMode), переключение
+  варианта отображения (toggleTreeView), синхронизация полосы режимов
+  (syncTreeModes) и кнопки вида (syncViewModeButton); смена не перечитывает
+  деревья — фильтрация клиентская.
+- `ui/sidebar.ts` — switchSidebarTab: вкладки explorer (единственный вид
+  дерева; режимы — внутри) | board | open | workspace; рендер вью при
+  переключении.
 - `ui/board.ts` — вью «Доска»: board[state.root], клик открывает, unpin,
   отсутствующие файлы — приглушённо.
 - `ui/openview.ts` — вью «Открыть проект»: «Открыть папку…», «Частые»,
@@ -69,9 +84,11 @@
 - `ui/highlight.ts` — подсветка строк дерева/доски: rowHighlight → класс
   std-hl/mark-hl + inline --hl-color (пресеты точных имён + маркеры-подстроки);
   правило окраски — в styles/tree.css (дерево + доска).
-- `ui/masks.ts` — меню фильтров, cycleSort (в «Проводнике» — sorts
-  проекта), updateTreeHeader (воронка скрыта в «Проводнике»).
-- `ui/overlays.ts` — палитра Ctrl+P (доска вместо избранного); поиск
+- `ui/masks.ts` — меню фильтров, cycleSort (в md-режиме с маской — sort
+  маски, иначе sorts проекта), updateTreeHeader (воронка видна только
+  в md-режиме проводника).
+- `ui/overlays.ts` — палитра Ctrl+P (файлы активного режима проводника;
+  доска вместо избранного); поиск
   Ctrl+Shift+F с заменой.
 - `ui/settings.ts`, `ui/ask.ts`, `ui/toast.ts`, `ui/export.ts` — диалоги,
   подтверждения, тосты, экспорт.
@@ -97,14 +114,15 @@
 
 ## Готчи
 
-- Циклические импорты (toc.ts ↔ viewer.ts, tree.ts ↔ viewer.ts):
+- Циклические импорты (toc.ts ↔ viewer.ts, tree.ts ↔ viewer.ts,
+  project.ts ↔ ui/explorer.ts ↔ tree.ts):
   элементы DOM брать напрямую getElementById на верхнем уровне, не через
   импорт соседнего модуля.
-- explorer и md делят контейнер #view-files — переключение видимости
-  keyed от showTree, не от совпадения таба (иначе контейнер прячется
-  сам на себе).
-- Маски/шаблоны/дефолтный фильтр действуют только в MD-проводнике;
-  state.files — md с маской, state.filesAll — все файлы.
+- В activity bar один вид дерева — «Проводник» (explorer); режимы
+  полный/md/код/ассеты и вариант отображения — внутри вида, по проекту.
+- Маски/шаблоны/дефолтный фильтр действуют только в MD-режиме проводника
+  (воронка скрыта в остальных); state.tree — md с маской, state.treeAll —
+  все файлы (источник клиентских фильтров «Код»/«Ассеты» из filekind.ts).
 - `#content` — контейнер прокрутки ридера; `.editing` меняет раскладку
   (reader прячется, editor-root занимает всё).
 - body.style.zoom — глобальный зум; влияет на все размеры.

@@ -8,6 +8,7 @@ import { escHtml } from "./util";
 import { toast } from "./toast";
 import { closeMasks } from "./masks";
 import { askConfirm } from "./ask";
+import { currentModeFiles } from "./tree";
 
 /* ================= Ctrl+P — быстрый переход к файлу ================= */
 
@@ -87,14 +88,16 @@ function updatePalette(q: string): void {
         if (!q.trim()) {
             const recents = state.settings?.recents[state.root] ?? [];
             const pins = boardFiles().filter((f) => !recents.includes(f));
-            // state.files уже отфильтрован активной маской (в «Проводнике» — все файлы)
-            const all = state.sidebarTab === "explorer" ? state.filesAll : state.files;
+            // файлы текущего режима проводника (md — с активной маской)
+            const all = currentModeFiles();
             files = [...recents, ...pins, ...all.filter((f) => !recents.includes(f) && !pins.includes(f))].slice(0, 50);
             palPins = new Set(pins);
             palRecents = new Set(recents);
         } else {
+            // поиск по имени ограничен текущим режимом (в md — и маской)
+            const modeSet = new Set(currentModeFiles());
             files = (await go().SearchFiles(state.root, q).catch(() => [] as string[]))
-                .filter((f) => state.fileSet.has(f)); // маска действует и на поиск по имени
+                .filter((f) => modeSet.has(f));
             palPins = new Set();
             palRecents = new Set();
         }

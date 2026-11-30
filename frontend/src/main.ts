@@ -20,6 +20,7 @@ import { errMsg, go, rt } from "./api";
 import { loadSettings, saveSettings, state } from "./state";
 import { loadVersion } from "./version";
 import { toast } from "./ui/toast";
+import type { ExplorerMode } from "./types";
 import { icons } from "./ui/icons";
 import {
     applyTheme,
@@ -32,6 +33,7 @@ import { openFile } from "./ui/viewer";
 import { setProjectName, showNoFiles, showWelcome } from "./ui/welcome";
 import { closeAllOverlays, openPalette, openSearch } from "./ui/overlays";
 import { cycleSort, openFilterMenu } from "./ui/masks";
+import { setExplorerMode, syncTreeModes, syncViewModeButton, toggleTreeView } from "./ui/explorer";
 import { switchSidebarTab } from "./ui/sidebar";
 import { renderOpenView } from "./ui/openview";
 import { exportCurrent, setExportIcon } from "./ui/export";
@@ -69,7 +71,7 @@ async function boot(): Promise<void> {
     document.documentElement.style.setProperty("--sidebar-w", `${s.sidebarWidth}px`);
     if (s.zoom !== 1) document.body.style.zoom = String(s.zoom);
     if (s.sidebarHidden) document.getElementById("app")!.classList.add("no-sidebar");
-    if (s.sidebarTab !== "md") switchSidebarTab(s.sidebarTab);
+    if (s.sidebarTab !== "explorer") switchSidebarTab(s.sidebarTab);
     syncActivityToggles();
 
     setNavIcons();
@@ -134,15 +136,25 @@ async function boot(): Promise<void> {
 
 /* ================= таббар и кнопки над редактором ================= */
 
-/** Тулбар над деревом (сортировка, новый файл, фильтр). */
+/** Тулбар над деревом: режимы проводника, вид отображения, сортировка,
+ *  новый файл, фильтр. */
 function wireTreeToolbar(): void {
     const btn = (id: string): HTMLButtonElement =>
         document.getElementById(id) as HTMLButtonElement;
     btn("btn-newfile").addEventListener("click", () => void newFileAtRoot());
     btn("btn-sort").addEventListener("click", () => void cycleSort());
     btn("btn-masks").addEventListener("click", openFilterMenu);
+    btn("btn-viewmode").addEventListener("click", toggleTreeView);
+    for (const b of document.querySelectorAll<HTMLButtonElement>("#tree-modes .tree-mode")) {
+        b.addEventListener("click", () =>
+            void setExplorerMode(b.dataset.mode as ExplorerMode),
+        );
+    }
     btn("btn-sort").innerHTML = `${icons.sort}<span>Имя</span>`;
     btn("btn-masks").innerHTML = `${icons.funnel}<span>Все файлы</span>`;
+    btn("btn-viewmode").innerHTML = icons.treeView;
+    syncTreeModes();
+    syncViewModeButton();
 }
 
 function wireTabbar(): void {
@@ -283,7 +295,7 @@ async function refreshAfterChange(): Promise<void> {
     if (!state.root) return;
     const cur = state.current;
     try {
-        await reloadTrees(); // оба режима дерева — md и «Проводник»
+        await reloadTrees(); // оба дерева — md с масками и все файлы
     } catch {
         return;
     }

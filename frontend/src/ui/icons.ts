@@ -61,6 +61,8 @@ export const icons = {
     columns: S("<rect width='18' height='18' x='3' y='3' rx='2'/><path d='M12 3v18'/>"),
     activity: S("<polyline points='22 12 18 12 15 21 9 3 6 12 2 12'/>"),
     layers: S("<path d='M12 2 2 7l10 5 10-5-10-5Z'/><path d='m2 12 10 5 10-5'/><path d='m2 17 10 5 10-5'/>"),
+    /** вид дерева: уровни с отступом */
+    treeView: S("<path d='M4 4h12'/><path d='M7 12h9'/><path d='M10 20h6'/>"),
 };
 
 /** Логотип Markdown для экрана приветствия. */

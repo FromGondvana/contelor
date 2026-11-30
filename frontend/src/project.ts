@@ -9,6 +9,7 @@ import {
 } from "./state";
 import { toast } from "./ui/toast";
 import { updateTreeHeader } from "./ui/masks";
+import { syncTreeModes, syncViewModeButton } from "./ui/explorer";
 import { editorActive, exitEditor, syncTopbarActions } from "./editor/editor";
 import { renderTree } from "./ui/tree";
 import { replaceTabs } from "./ui/tabs";
@@ -66,6 +67,8 @@ export async function openProject(
     flattenFiles(tree);
     flattenAll(treeAll);
     state.expanded = new Set(["", ...(state.settings?.expanded?.[root] ?? [])]);
+    // фокус вида «папки» — по проекту; валидность проверяется при рендере
+    state.focusDir = state.settings?.focusDir?.[root] ?? "";
     state.current = null;
     // восстановление сессии: открытые табы проекта (включая не-md)
     replaceTabs(
@@ -86,6 +89,9 @@ export async function openProject(
     saveSettings();
     setProjectName(state.projectName);
     updateTreeHeader();
+    // режим и вид отображения — по настройкам проекта (тулбар с ними синхронизировать)
+    syncTreeModes();
+    syncViewModeButton();
     renderTree();
     void refreshWorkspaceView();
     hideWelcome();
@@ -132,7 +138,8 @@ export async function projectForward(): Promise<void> {
     if (!ok) state.projectHistoryIdx--;
 }
 
-function flatten(node: FileNode): { files: string[]; set: Set<string> } {
+/** Плоский список файлов узла + множество путей (для фильтров и проверки наличия). */
+export function flatten(node: FileNode): { files: string[]; set: Set<string> } {
     const files: string[] = [];
     const set = new Set<string>();
     const walk = (n: FileNode): void => {
@@ -174,7 +181,7 @@ export function firstFile(): string | undefined {
     )[0];
 }
 
-/** Перечитывает оба дерева (MD-проводник и Проводник) и рисует дерево заново. */
+/** Перечитывает оба дерева (md с масками и все файлы) и рисует дерево заново. */
 export async function reloadTrees(): Promise<void> {
     if (!state.root) return;
     const [tree, treeAll] = await Promise.all([
