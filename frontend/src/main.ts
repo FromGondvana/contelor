@@ -52,7 +52,7 @@ import { cycleTab, renderTabs, setTabOpener, setTabsEmptied } from "./ui/tabs";
 import { schedulePreview, syncSplitVisibility } from "./ui/preview";
 import { refreshWorkspaceView } from "./ui/workspace";
 import { setVersionLabel, setWordCount } from "./ui/statusbar";
-import { openProject, refreshAll, reloadTrees } from "./project";
+import { openProject, projectBack, projectForward, refreshAll, reloadTrees } from "./project";
 import { openProjectMenu } from "./ui/projmenu";
 import { renderBoard } from "./ui/board";
 
@@ -205,6 +205,12 @@ function wireKeyboard(): void {
         } else if (mod && e.altKey && e.code === "KeyV") {
             e.preventDefault();
             toggleSplitPreview();
+        } else if (mod && e.altKey && e.key === "ArrowLeft") {
+            e.preventDefault();
+            void projectBack();
+        } else if (mod && e.altKey && e.key === "ArrowRight") {
+            e.preventDefault();
+            void projectForward();
         } else if (mod && !e.shiftKey && e.code === "KeyP") {
             e.preventDefault();
             openPalette();

@@ -38,6 +38,9 @@ export const state = {
     expanded: new Set<string>(),
     history: [] as HistoryEntry[],
     historyIdx: -1,
+    /** история проектов (корни) — назад/вперёд по Ctrl+Alt+←/→ */
+    projectHistory: [] as string[],
+    projectHistoryIdx: -1,
     /** активная вкладка сайдбара */
     sidebarTab: "md" as SidebarTab,
 };
@@ -132,6 +135,15 @@ export function pushHistory(loc: HistoryEntry): void {
     state.history.push(loc);
     if (state.history.length > 300) state.history.shift();
     state.historyIdx = state.history.length - 1;
+}
+
+/** Запись проекта в историю навигации: «вперёд» обрубается,
+ *  переоткрытие текущего проекта не пишется. */
+export function pushProjectHistory(root: string): void {
+    if (state.root === root) return;
+    state.projectHistory = state.projectHistory.slice(0, state.projectHistoryIdx + 1);
+    state.projectHistory.push(root);
+    state.projectHistoryIdx = state.projectHistory.length - 1;
 }
 
 /* ================= события перерисовки дерева ================= */

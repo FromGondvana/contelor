@@ -8,7 +8,7 @@
   watch/drop, стартовый файл, открытие проекта; applyTheme, toggleSidebar;
   refreshAfterChange — reloadTrees + перерисовка доски/open-вью.
 - `state.ts` — глобальный state (root, tree + treeAll, files + filesAll,
-  fileSet + fileSetAll, current, история); activeMask/activeTemplate/
+  fileSet + fileSetAll, current, история файлов и проектов); activeMask/activeTemplate/
   currentSort + treeOptsJson (md-режим) и explorerOptsJson (`{"all":true}`);
   board вместо favorites (boardFiles/isBoardPinned/toggleBoardPin);
   saveSettings с дебаунсом 400 мс; onTreeRender listeners; projectLists
@@ -16,8 +16,10 @@
   настроек (sidebarTab files→md, projects→open; favorites→board;
   досев новых пресетов; legacy-дефолтные маркеры → методологические).
 - `project.ts` — openProject (exitEditor перед сменой проекта, оба дерева
-  Promise.all + восстановление + StartWatch + инкремент projectOpens),
-  firstFile, flattenFiles/flattenAll, reloadTrees, refreshAll.
+  Promise.all + восстановление + StartWatch + инкремент projectOpens;
+  opts.navigate — переход по истории без записи в неё), projectBack/
+  Forward — назад/вперёд по истории проектов (Ctrl+Alt+←/→), firstFile,
+  flattenFiles/flattenAll, reloadTrees, refreshAll.
 - `api.ts` — типизированный GoApp (window.go.main.App), rt() (рантайм),
   copyText, errMsg.
 - `types.ts` — Settings (board, projectOpens, sidebarTab:

@@ -1,6 +1,7 @@
 import { go, errMsg } from "./api";
 import {
     explorerOptsJson,
+    pushProjectHistory,
     rootName,
     saveSettings,
     state,
@@ -36,8 +37,13 @@ export async function pickAndOpenProject(): Promise<void> {
     if (!ok) showWelcome();
 }
 
-/** Загружает деревья проекта, восстанавливает состояние, открывает файл. */
-export async function openProject(root: string, openRel?: string): Promise<boolean> {
+/** Загружает деревья проекта, восстанавливает состояние, открывает файл.
+ *  navigate: переход по истории проектов — запись в неё не пишется. */
+export async function openProject(
+    root: string,
+    openRel?: string,
+    opts?: { navigate?: boolean },
+): Promise<boolean> {
     // активный редактор закрываем заранее: с сохранением правок, если они
     // есть; отмена в диалоге — остаёмся в текущем проекте
     if (editorActive() && !(await exitEditor({ rerender: false }))) return false;
@@ -52,6 +58,7 @@ export async function openProject(root: string, openRel?: string): Promise<boole
         toast(`Папка недоступна: ${errMsg(e)}`);
         return false;
     }
+    if (!opts?.navigate) pushProjectHistory(root);
     state.root = root;
     state.projectName = rootName(root);
     state.tree = tree;
@@ -89,6 +96,30 @@ export async function openProject(root: string, openRel?: string): Promise<boole
     if (file) await openFile(file);
     else showNoFiles();
     return true;
+}
+
+/** Назад по истории проектов (Ctrl+Alt+←); недоступная папка откатывает шаг. */
+export async function projectBack(): Promise<void> {
+    if (state.projectHistoryIdx <= 0) return;
+    state.projectHistoryIdx--;
+    const ok = await openProject(
+        state.projectHistory[state.projectHistoryIdx],
+        undefined,
+        { navigate: true },
+    );
+    if (!ok) state.projectHistoryIdx++;
+}
+
+/** Вперёд по истории проектов (Ctrl+Alt+→). */
+export async function projectForward(): Promise<void> {
+    if (state.projectHistoryIdx >= state.projectHistory.length - 1) return;
+    state.projectHistoryIdx++;
+    const ok = await openProject(
+        state.projectHistory[state.projectHistoryIdx],
+        undefined,
+        { navigate: true },
+    );
+    if (!ok) state.projectHistoryIdx--;
 }
 
 function flatten(node: FileNode): { files: string[]; set: Set<string> } {
